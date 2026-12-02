@@ -392,7 +392,7 @@
         <span class="live"><i></i>LIVE</span>
         <span id="footStat">WORKING 7 · RESTING 1</span>
         <span class="sp"></span>
-        <span>EPL · <b>PIXEL OFFICE</b> v1.0</span>
+        <span>EPL · <b>PIXEL OFFICE</b> v2.0</span>
       </div>
     </section>
 
@@ -1068,23 +1068,33 @@ function officeChair(x, y, col) {
   fRect(x + 5, y - 4, 13, 1.4, alpha('#000000', 0.14));
 }
 function armchair(x, y, w, h, col) {
-  softShadow(x + w / 2, y + h + 4, w * 0.55, 7, 0.26);
-  fRect(x + 5, y + h - 7, 5, 7, '#5a3d25');
-  fRect(x + w - 10, y + h - 7, 5, 7, '#5a3d25');
-  fRR(x + 3, y, w - 6, h * 0.66, 10, shade(col, -0.26));
-  fRR(x + 5, y + 2, w - 10, h * 0.52, 9, col);
-  ctx.fillStyle = lg(0, y, 0, y + h * 0.6, [0, alpha('#ffffff', 0.16), 1, alpha('#000000', 0.05)]);
-  rr(x + 5, y + 2, w - 10, h * 0.52, 9); ctx.fill();
-  fRR(x, y + h * 0.52, w, h * 0.34, 9, shade(col, -0.06));
-  fRR(x + 2, y + h * 0.52, w - 4, h * 0.22, 8, shade(col, 0.14));
+  softShadow(x + w / 2, y + h + 4, w * 0.52, 7, 0.26);
+  // legs
+  fRR(x + 6, y + h - 8, 6, 8, 2, '#5a3d25');
+  fRR(x + w - 12, y + h - 8, 6, 8, 2, '#5a3d25');
+  // back
+  fRR(x + 4, y, w - 8, h * 0.62, 12, shade(col, -0.24));
+  fRR(x + 6, y + 2, w - 12, h * 0.48, 10, col);
+  ctx.fillStyle = lg(0, y + 2, 0, y + h * 0.55, [0, alpha('#ffffff', 0.18), 1, alpha('#000000', 0.04)]);
+  rr(x + 6, y + 2, w - 12, h * 0.48, 10); ctx.fill();
+  // seat
+  fRR(x + 5, y + h * 0.52, w - 10, h * 0.32, 9, shade(col, 0.04));
+  fRR(x + 7, y + h * 0.52, w - 14, h * 0.18, 8, shade(col, 0.20));
+  ctx.strokeStyle = alpha('#000000', 0.09); ctx.lineWidth = 1.2;
+  rr(x + 5, y + h * 0.52, w - 10, h * 0.32, 9); ctx.stroke();
+  // arms
   for (const side of [0, 1]) {
-    const ax = side ? x + w - 9 : x - 3;
-    fRR(ax, y + h * 0.36, 12, h * 0.46, 6, shade(col, -0.16));
-    fRR(ax + 1, y + h * 0.36, 10, 6, 3, shade(col, 0.12));
+    const ax = side ? x + w - 13 : x - 1;
+    fRR(ax, y + h * 0.40, 14, h * 0.44, 7, shade(col, -0.14));
+    fEll(ax + 7, y + h * 0.42, 7, 4.4, shade(col, 0.06));
+    ctx.fillStyle = lg(ax, 0, ax + 14, 0, [0, alpha('#ffffff', 0.16), 1, alpha('#000000', 0.06)]);
+    rr(ax, y + h * 0.40, 14, h * 0.44, 7); ctx.fill();
   }
-  fRR(x + w * 0.60, y + h * 0.30, w * 0.28, h * 0.22, 5, shade(col, 0.30));
+  // throw pillow
+  fRR(x + w * 0.58, y + h * 0.30, w * 0.26, h * 0.20, 5, shade(col, 0.34));
+  fRect(x + w * 0.59, y + h * 0.31, w * 0.24, 1.4, alpha('#ffffff', 0.28));
   ctx.strokeStyle = 'rgba(58,36,20,.26)'; ctx.lineWidth = 1.5;
-  rr(x + 3, y, w - 6, h * 0.66, 10); ctx.stroke();
+  rr(x + 4, y, w - 8, h * 0.62, 12); ctx.stroke();
 }
 function sofa(x, y, w, h, col) {
   softShadow(x + w / 2, y + h + 4, w * 0.54, 8, 0.28);
@@ -1175,10 +1185,11 @@ function bed(x, y, w, h, col) {
   ctx.fillStyle = alpha('#000000', 0.10);
   ctx.fillRect(x, y + h * 0.37, w, 1.6);
   ctx.restore();
-  fRR(x + 10, y + h * 0.14, w * 0.26, h * 0.20, 9, '#fdf8ea');
-  fRR(x + 12, y + h * 0.15, w * 0.22, h * 0.14, 7, '#ffffff');
+  const px0 = x + w - w * 0.26 - 12;
+  fRR(px0, y + h * 0.14, w * 0.26, h * 0.20, 9, '#fdf8ea');
+  fRR(px0 + 2, y + h * 0.15, w * 0.22, h * 0.14, 7, '#ffffff');
   ctx.strokeStyle = alpha('#000000', 0.08); ctx.lineWidth = 1.2;
-  rr(x + 10, y + h * 0.14, w * 0.26, h * 0.20, 9); ctx.stroke();
+  rr(px0, y + h * 0.14, w * 0.26, h * 0.20, 9); ctx.stroke();
   ctx.strokeStyle = 'rgba(58,36,20,.26)'; ctx.lineWidth = 1.6;
   rr(x - 3, y + h * 0.44, w + 6, h * 0.50, 7); ctx.stroke();
   rr(x, y + h * 0.26, w, h * 0.40, 8); ctx.stroke();
@@ -1651,9 +1662,9 @@ function roomA(t) {
   mug(X(530), Y(166), '#d9b98a');
   // reading nook
   armchair(X(578), Y(238), 80, 78, '#8d8064');
-  coffeeTable(X(568), Y(332), 88);
+  coffeeTable(X(566), Y(330), 90);
   floorLamp(X(688), Y(330), 112, t);
-  plant(X(650), Y(394), 0.86, t);
+  plant(X(676), Y(396), 0.86, t);
   plant(X(20), Y(398), 0.78, t);
   // a chair pushed to the side
   // warm ceiling spill
@@ -1737,7 +1748,7 @@ function roomB(t) {
   sofa(X(44), Y(196), 296, 112, '#7d9a76');
   coffeeTable(X(150), Y(330), 112);
   floorLamp(X(352), Y(342), 114, t);
-  bed(X(392), Y(206), 196, 86, '#8b9db5');
+  bed(X(392), Y(206), 196, 86, '#c3a982');
   plant(X(600), Y(392), 0.82, t);
   plant(X(24), Y(396), 0.7, t);
   puppy(X(300), Y(400), t);
@@ -2376,12 +2387,12 @@ function drawSleeping(cx, cy, look, t) {
   ctx.scale(s, s);
   // blanket
   ctx.beginPath();
-  ctx.ellipse(0, -6, 34, 13, 0, 0, TAU);
-  ctx.fillStyle = '#8fa7c0'; ctx.fill();
+  ctx.ellipse(-4, -6, 31, 12, 0, 0, TAU);
+  ctx.fillStyle = '#c9b58f'; ctx.fill();
   ctx.fillStyle = alpha('#ffffff', 0.12);
   ctx.beginPath(); ctx.ellipse(-8, -11, 20, 5, 0, 0, TAU); ctx.fill();
   // body under blanket
-  fEll(-4, -13, 20, 8, suit);
+  fEll(-6, -13, 19, 7.4, suit);
   // head on the pillow
   fEll(-20, -18, 5, 4, '#f7efdc');
   ctx.beginPath(); ctx.ellipse(-17, -16, 9.4, 9, 0, 0, TAU);
@@ -2446,7 +2457,7 @@ const REST_SPOTS = [
   { x: 1046, y: 410 }
 ];
 const DOOR = { A: { x: 394, y: 424 }, C: { x: 394, y: 858 }, B: { x: 1098, y: 424 }, D: { x: 1098, y: 858 } };
-const KLOY_BED = { x: 1266, y: 266 };
+const KLOY_BED = { x: 1296, y: 266 };
 
 /* ---------- movement ---------- */
 function freeSpot(id) {
