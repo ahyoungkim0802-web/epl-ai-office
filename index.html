@@ -267,7 +267,7 @@
   .dBody{padding:14px 16px 8px;overflow-y:auto;flex:1;min-height:0}
   .dBody::-webkit-scrollbar{width:6px}
   .dBody::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
-  .sect{margin-bottom:15px}
+  .sect{margin-bottom:13px}
   .lbl{
     display:block;font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.2em;
     color:#6f6b64;text-transform:uppercase;margin-bottom:6px;
@@ -276,7 +276,7 @@
   .promptWrap{position:relative}
   .promptBox{
     background:#0a0c10;border:1px solid #262b34;border-radius:8px;
-    padding:9px 10px;max-height:232px;overflow-y:auto;position:relative;
+    padding:9px 10px;max-height:160px;overflow-y:auto;position:relative;
   }
   .promptFade{
     position:absolute;left:1px;right:1px;bottom:1px;height:26px;pointer-events:none;
@@ -297,16 +297,134 @@
   }
   .copyBtn:hover,.linkBtn:hover{border-color:#5a6478;color:#fff}
   .copyBtn.done{background:#2c4a3c;border-color:#3f6d56;color:#c7f0d8}
-  .linkBtn{background:var(--gold);border-color:#f0d7a6;color:#1a1c21}
-  .linkBtn:hover{color:#000;filter:brightness(1.06)}
+  .linkBtn{background:#1f232b;border-color:#3a4150;color:#e0d7c5}
+  .linkBtn:hover{border-color:var(--gold);color:var(--gold)}
   .linkBtn small{font-family:'IBM Plex Mono',monospace;font-size:8px;opacity:.6;letter-spacing:.04em}
   .linkStack .linkBtn{margin-top:6px}
-  .linkStack .linkBtn.alt{background:#1c2129;border-color:#3a4150;color:#d6cfc0}
+  .linkStack .linkBtn.alt{background:#1a1e25;border-color:#333944;color:#cdc6b8}
   .linkStack .linkBtn.alt:hover{border-color:#5a6478;color:#fff}
   .dFoot{flex:none;padding:11px 16px 14px;border-top:1px solid #242933;background:#0d1015}
   .toggleBtn{background:#232935;border-color:#3a4150;margin-top:0}
   .toggleBtn:hover{border-color:var(--gold);color:var(--gold)}
   .toggleBtn.back{background:#26362f;border-color:#3d5a4c;color:#bfe6d1}
+
+  /* ---------- command → claude ---------- */
+  #pCmd{
+    display:block;width:100%;height:50px;resize:none;
+    background:#0a0c10;border:1px solid #2b313c;border-radius:8px;
+    padding:8px 10px;color:#e9e2d3;font:inherit;font-size:11.5px;line-height:1.5;
+    letter-spacing:-.01em;transition:border-color .16s,box-shadow .16s;
+  }
+  #pCmd::placeholder{color:#5e5b55}
+  #pCmd:focus{outline:none;border-color:#5a6478;box-shadow:0 0 0 2px rgba(232,201,142,.10)}
+  #pCmd::-webkit-scrollbar{width:5px}
+  #pCmd::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .runBtn{
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    width:100%;margin-top:7px;padding:10px;border-radius:8px;cursor:pointer;
+    font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
+    border:1px solid #7a6136;
+    background:linear-gradient(180deg,#f2ddb4 0%,#e3c088 100%);
+    color:#1a1c21;transition:filter .16s,transform .1s;
+    box-shadow:0 1px 0 rgba(255,255,255,.55) inset, 0 8px 18px -14px #000;
+  }
+  .runBtn:hover{filter:brightness(1.05)}
+  .runBtn:active{transform:translateY(1px)}
+  .runBtn .arw{font-size:10px;opacity:.55}
+  .toast{
+    position:absolute;left:50%;bottom:74px;z-index:8;
+    transform:translate(-50%,10px);opacity:0;pointer-events:none;
+    max-width:calc(100% - 28px);text-align:center;
+    padding:9px 12px;border-radius:8px;
+    background:rgba(24,27,34,.97);border:1px solid rgba(232,201,142,.34);
+    color:#f1e7d3;font-size:10.5px;font-weight:600;line-height:1.45;letter-spacing:-.01em;
+    box-shadow:0 14px 30px -16px #000;
+    transition:opacity .22s ease,transform .22s ease;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- staff edit ---------- */
+  .addBtn{
+    appearance:none;flex:none;margin-left:7px;
+    font:inherit;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.04em;
+    color:#cbb98f;background:rgba(232,201,142,.08);border:1px solid rgba(232,201,142,.24);
+    padding:3px 7px;border-radius:6px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .addBtn:hover{color:#1a1c21;background:var(--gold);border-color:var(--gold)}
+  .editBtn{
+    position:absolute;top:12px;right:44px;height:24px;padding:0 9px;border-radius:6px;
+    border:1px solid #313744;background:#191d25;color:#b4ada1;cursor:pointer;
+    font:inherit;font-size:10px;font-weight:600;transition:.15s;
+  }
+  .editBtn:hover{color:var(--ink);border-color:#48505f}
+  .resetLink{
+    appearance:none;border:0;background:none;padding:0;margin-top:6px;
+    font:inherit;font-family:'Pretendard',sans-serif;font-size:9px;color:#5f5c56;
+    text-decoration:underline;text-underline-offset:2px;cursor:pointer;
+  }
+  .resetLink:hover{color:#a8a29a}
+
+  /* ---------- editor modal ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:60;display:none;
+    align-items:center;justify-content:center;padding:18px;
+    background:rgba(5,7,10,.72);backdrop-filter:blur(6px);
+  }
+  .modal.open{display:flex}
+  .modalCard{
+    color-scheme:dark;
+    width:min(432px,100%);max-height:min(88vh,780px);display:flex;flex-direction:column;
+    border:1px solid #2f3644;border-radius:14px;overflow:hidden;
+    background:linear-gradient(180deg,#1a1f27 0%,#111419 100%);
+    box-shadow:0 40px 90px -30px #000, inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .edHead{
+    position:relative;flex:none;padding:15px 16px 12px;border-bottom:1px solid #242a34;
+    background:radial-gradient(300px 130px at 16% -50%,rgba(232,201,142,.14),transparent 70%);
+  }
+  .edHead h3{margin:0;font-size:14px;font-weight:800;letter-spacing:-.01em}
+  .edHead p{margin:4px 0 0;font-size:9.5px;color:#7d786f;letter-spacing:-.005em}
+  .edBody{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 4px}
+  .edBody::-webkit-scrollbar{width:6px}
+  .edBody::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .f{display:block;margin-bottom:11px}
+  .f > span{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.18em;
+    color:#726e67;text-transform:uppercase;margin-bottom:5px;
+  }
+  .fRow2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .fRow2 .f{margin-bottom:11px}
+  .f input,.f select,.f textarea{
+    display:block;width:100%;background:#0a0c10;border:1px solid #2b313c;border-radius:7px;
+    padding:8px 9px;color:#e8e1d2;font:inherit;font-size:11.5px;line-height:1.5;
+    letter-spacing:-.005em;transition:border-color .15s;
+  }
+  .f input::placeholder,.f textarea::placeholder{color:#57544e}
+  .f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:#6a7286}
+  .f textarea{resize:vertical;min-height:86px;max-height:220px;line-height:1.62;font-size:10.5px;font-family:'IBM Plex Mono','Pretendard',monospace}
+  .f textarea::-webkit-scrollbar{width:5px}
+  .f textarea::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .linkRow{display:grid;grid-template-columns:92px 1fr;gap:6px;margin-bottom:6px}
+  .linkRow input{font-size:10.5px}
+  .swRow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .swRow em{font-style:normal;font-size:9px;color:#6f6b64;width:24px;flex:none}
+  .swatches{display:flex;gap:6px;flex-wrap:wrap}
+  .sw{width:20px;height:20px;padding:0;border-radius:6px;border:1px solid rgba(255,255,255,.18);cursor:pointer}
+  .sw[aria-checked="true"]{box-shadow:0 0 0 2px #14181f,0 0 0 3px var(--gold)}
+  .edFoot{display:flex;align-items:center;gap:7px;flex:none;padding:11px 16px 13px;border-top:1px solid #242a34;background:#0d1015}
+  .edFoot .sp{flex:1}
+  .ghostBtn{
+    appearance:none;font:inherit;font-size:11px;font-weight:700;padding:9px 13px;border-radius:8px;
+    border:1px solid #3a4150;background:#1c2129;color:#cfc8ba;cursor:pointer;transition:.15s;
+  }
+  .ghostBtn:hover{border-color:#5a6478;color:#fff}
+  .delBtn{
+    appearance:none;font:inherit;font-size:11px;font-weight:700;padding:9px 12px;border-radius:8px;
+    border:1px solid #4a3030;background:#1e1618;color:#c98b7e;cursor:pointer;transition:.15s;
+  }
+  .delBtn:hover{border-color:#7a4640;color:#f0b3a6}
+  .delBtn[hidden]{display:none}
+  .saveBtn{width:auto;margin-top:0;padding:9px 18px;font-size:11px}
 
   /* ---------- responsive ---------- */
   @media (max-width:1080px){
@@ -392,7 +510,7 @@
         <span class="live"><i></i>LIVE</span>
         <span id="footStat">WORKING 7 · RESTING 1</span>
         <span class="sp"></span>
-        <span>EPL · <b>PIXEL OFFICE</b> v2.0</span>
+        <span>EPL · <b>PIXEL OFFICE</b> v2.1</span>
       </div>
     </section>
 
@@ -400,19 +518,21 @@
       <div class="sideHead">
         <div class="sideTitle">
           <h2>AI 동료들</h2>
-          <span class="count">8</span>
+          <span class="count" id="staffCount">8</span>
           <div class="legend">
             <span class="on"><i></i>작업 중</span>
             <span class="off"><i></i>휴식 중</span>
           </div>
+          <button class="addBtn" id="addBtn" title="새 동료 추가">+ 추가</button>
         </div>
       </div>
       <ul class="staff" id="staffList"></ul>
-      <div class="sideNote">동료를 누르면 <b>하는 일 · 프롬프트 · 링크</b>가 열립니다.<br>아래 버튼으로 휴게실에 보내고 데려올 수 있어요.</div>
+      <div class="sideNote">동료를 누르면 <b>하는 일 · 프롬프트 · 링크</b>가 열립니다.<br>아래 버튼으로 휴게실에 보내고 데려올 수 있어요.<br><button class="resetLink" id="resetBtn">기본값 초기화</button></div>
 
       <div class="drawer" id="drawer" aria-hidden="true">
         <div class="dTop">
           <button class="close" id="closeDrawer" aria-label="닫기">✕</button>
+          <button class="editBtn" id="editBtn" title="이 동료 정보 고치기">수정</button>
           <div class="who">
             <canvas id="bigPortrait" width="128" height="152"></canvas>
             <div>
@@ -427,6 +547,11 @@
           <div class="sect">
             <span class="lbl">지금 하는 일</span>
             <p id="pDo"></p>
+          </div>
+          <div class="sect">
+            <span class="lbl">클로드로 시키기</span>
+            <textarea id="pCmd" rows="2" aria-label="클로드로 보낼 명령어"></textarea>
+            <button class="runBtn" id="runBtn">클로드로 바로 실행 <span class="arw">↗</span></button>
           </div>
           <div class="sect">
             <span class="lbl">실전 프롬프트 · 복사해서 쓰세요</span>
@@ -444,6 +569,7 @@
         <div class="dFoot">
           <button class="toggleBtn" id="pToggle">휴게실로 보내기</button>
         </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
       </div>
     </aside>
   </main>
@@ -455,8 +581,50 @@
     <span class="sp"></span>
     <span>동백 · 백현</span>
     <span class="sep">/</span>
-    <span><b>PIXEL OFFICE v2.0</b></span>
+    <span><b>PIXEL OFFICE v2.1</b></span>
   </footer>
+</div>
+
+<div class="modal" id="editor" aria-hidden="true">
+  <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <div class="edHead">
+      <button class="close" id="edClose" aria-label="닫기">✕</button>
+      <h3 id="edTitle">동료 수정</h3>
+      <p id="edSub">고친 내용은 바로 저장되고, 새로고침해도 유지됩니다.</p>
+    </div>
+    <div class="edBody">
+      <div class="fRow2">
+        <label class="f"><span>이름</span><input id="edName" maxlength="12" placeholder="예: 하윤" /></label>
+        <label class="f"><span>역할</span><input id="edTag" maxlength="20" placeholder="예: 학부모 CS AI" /></label>
+      </div>
+      <label class="f"><span>배치할 방</span>
+        <select id="edRoom">
+          <option value="A">수업·교재실</option>
+          <option value="C">리포트·상담실</option>
+          <option value="B">휴게실</option>
+          <option value="D">플레이룸</option>
+        </select>
+      </label>
+      <label class="f"><span>지금 하는 일</span><input id="edDo" maxlength="60" placeholder="예: 12월 교습비 안내문 작성" /></label>
+      <label class="f"><span>실전 프롬프트</span><textarea id="edPrompt" rows="5" placeholder="클로드로 넘길 프롬프트"></textarea></label>
+      <div class="f">
+        <span>바로 열기 링크 · 최대 2개</span>
+        <div class="linkRow"><input id="edL1" maxlength="16" placeholder="이름" /><input id="edU1" placeholder="https://" /></div>
+        <div class="linkRow"><input id="edL2" maxlength="16" placeholder="이름" /><input id="edU2" placeholder="https://" /></div>
+      </div>
+      <div class="f">
+        <span>헤어 · 옷 색상</span>
+        <div class="swRow"><em>헤어</em><div class="swatches" id="swHair"></div></div>
+        <div class="swRow"><em>옷</em><div class="swatches" id="swSuit"></div></div>
+      </div>
+    </div>
+    <div class="edFoot">
+      <button class="delBtn" id="edDelete" hidden>삭제</button>
+      <span class="sp"></span>
+      <button class="ghostBtn" id="edCancel">취소</button>
+      <button class="runBtn saveBtn" id="edSave">저장</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -2422,6 +2590,126 @@ function drawSleeping(cx, cy, look, t) {
   txt('z', zx, zy, 9 + zt * 5, 'rgba(226,238,246,.9)', { weight: 700, mono: true });
   ctx.restore();
 }
+
+/* =========================================================
+   STAFF MODEL — 로컬 저장 · 추가 · 수정
+   ========================================================= */
+const STORE_KEY = 'eplAiOffice.v2';
+const DEFAULT_PROMPT = `EPL 영어학원(동백·백현) 원장 업무를 도와줘.
+
+[역할]
+( 이 동료가 맡은 일을 한 줄로 적어 주세요 )
+
+[요청]
+( 여기에 요청을 붙여넣기 )`;
+const HAIR_COLORS = ['#2e2630', '#5a3a2c', '#a8743f', '#211d22', '#6d4a34', '#6b5644'];
+const SUIT_COLORS = ['#c06a52', '#3d5a73', '#6b7d55', '#8a6f9e', '#b9a486', '#6f8a74'];
+const SKIN_COLORS = [
+  ['#f2cdaa', '#dfb894'], ['#eec9a6', '#d9b28c'],
+  ['#f6d8bb', '#e2bd9c'], ['#eec4a0', '#d6a982']
+];
+const HAIR_STYLES = ['long', 'short', 'pony', 'bob', 'bun', 'wavy', 'messy', 'beanie'];
+const CMD_EX = {
+  arin: '예: Stage 3 겨울방학 4주 커리큘럼 짜줘',
+  junho: '예: Wonder 4단원 5지선다 8문항 내줘',
+  seoyeon: '예: 중2 오답 유형 분류표 만들어줘',
+  jimin: '예: 11월 성취리포트 학부모 코멘트 다듬어줘',
+  hayun: '예: 1월 교습비 인상 카톡 안내문 써줘',
+  minjae: '예: 이번 주 숙제 미제출 명단 뽑아줘',
+  taeo: '예: 간담회 현장 릴스 30초 대본 써줘',
+  kloy: '예: 용인 경쟁학원 3곳 최근 소식 조사해줘'
+};
+
+function normalizeChar(raw) {
+  if (!raw || !raw.id) return null;
+  const L = raw.look || {};
+  const look = {
+    hair: L.hair || '#2e2630',
+    style: L.style || 'short',
+    skin: L.skin || '#f2cdaa',
+    skin2: L.skin2 || '#dfb894',
+    suit: L.suit || '#3d5a73',
+    shirt: L.shirt || '#f5ead6',
+    pants: L.pants || '#3a4560',
+    hold: L.hold || 'none',
+    seed: Number(L.seed) || 1
+  };
+  if (L.glasses) look.glasses = true;
+  if (L.blush) look.blush = true;
+  if (L.headset) look.headset = true;
+  if (L.hat) look.hat = L.hat;
+  const links = (Array.isArray(raw.links) ? raw.links : [])
+    .filter(l => l && l.url).slice(0, 2)
+    .map(l => ({ label: String(l.label || '링크'), url: String(l.url) }));
+  const tasks = (Array.isArray(raw.tasks) && raw.tasks.length) ? raw.tasks.slice(0, 3).map(String) : ['새 업무를 준비하는 중'];
+  return {
+    id: String(raw.id),
+    name: String(raw.name || '새 동료'),
+    tag: String(raw.tag || 'AI 동료'),
+    room: ROOMS[raw.room] ? raw.room : 'A',
+    x: Number(raw.x) || ROOMS.A.x + 120,
+    y: Number(raw.y) || ROOMS.A.y + 360,
+    look, desc: String(raw.desc || ''), tasks,
+    rest: String(raw.rest || '휴게실에서 잠깐 쉬는 중'),
+    prompt: String(raw.prompt || DEFAULT_PROMPT),
+    links,
+    startRest: !!raw.startRest,
+    custom: !!raw.custom
+  };
+}
+
+/* 저장된 동료 목록이 있으면 기본 8명을 대체 */
+(function loadStaff() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.chars)) return;
+    const list = data.chars.map(normalizeChar).filter(Boolean);
+    if (!list.length) return;
+    CHARS.length = 0;
+    list.forEach(c => CHARS.push(c));
+  } catch (e) { }
+})();
+
+function saveStaff() {
+  try {
+    const chars = CHARS.map(c => {
+      const p = PMAP[c.id];
+      return {
+        id: c.id, name: c.name, tag: c.tag,
+        room: p ? p.homeRoom : c.room,
+        x: p ? p.homeX : c.x, y: p ? p.homeY : c.y,
+        look: c.look, desc: c.desc, tasks: c.tasks, rest: c.rest,
+        prompt: c.prompt, links: c.links,
+        startRest: !!c.startRest, custom: !!c.custom
+      };
+    });
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, chars }));
+  } catch (e) { }
+}
+
+/* 방마다 캐릭터를 놓을 자리 — 앞쪽 빈 바닥부터 차례로 */
+const ROOM_SLOTS = {
+  A: [[120, 392], [248, 392], [376, 392], [500, 392], [604, 352], [92, 348], [430, 348], [300, 350]],
+  C: [[120, 824], [248, 824], [376, 824], [500, 824], [596, 790], [92, 776], [430, 786]],
+  B: [[860, 398], [980, 398], [1104, 398], [1216, 398], [1332, 398], [1350, 324], [860, 322], [1000, 320]],
+  D: [[1080, 828], [1200, 828], [1320, 828], [1340, 764], [900, 764], [1180, 700], [1080, 676], [960, 700]]
+};
+function pickSlot(room, excludeId) {
+  const r = ROOMS[room] || ROOMS.A;
+  const slots = ROOM_SLOTS[room] || ROOM_SLOTS.A;
+  const occupied = people.filter(p => p.id !== excludeId && p.homeRoom === room);
+  let fallback = null, fallbackD = -1;
+  for (const [x, y] of slots) {
+    let d = 1e9;
+    for (const p of occupied) d = Math.min(d, Math.hypot(p.homeX - x, p.homeY - y));
+    if (d >= 88) return { x, y };
+    if (d > fallbackD) { fallbackD = d; fallback = { x, y }; }
+  }
+  return fallback || { x: r.x + 120, y: r.y + r.h - 60 };
+}
+
 const CMAP = Object.fromEntries(CHARS.map(c => [c.id, c]));
 
 /* ---------- runtime state ---------- */
@@ -2741,6 +3029,9 @@ const overlay = document.getElementById('overlay');
 const elTags = {}, elBubbles = {}, elLabels = {};
 
 function buildOverlay() {
+  overlay.innerHTML = '';
+  for (const k in elTags) delete elTags[k];
+  for (const k in elBubbles) delete elBubbles[k];
   CHARS.forEach(c => {
     const tag = document.createElement('div');
     tag.className = 'tag';
@@ -2854,6 +3145,8 @@ function buildStaff() {
       beep(520, 0.04);
     });
   });
+  const cnt = document.getElementById('staffCount');
+  if (cnt) cnt.textContent = CHARS.length;
 }
 function paintListPortrait(canvas, look) {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -2889,6 +3182,9 @@ function select(id) {
   document.getElementById('pRoom').textContent = ROOMS[p.room].name;
   document.getElementById('pDo').textContent = (p.mode === 'rest' ? c.rest : c.tasks[Math.floor(state.t / 5) % c.tasks.length]) + ' — ' + c.desc;
   document.getElementById('pPrompt').textContent = c.prompt;
+  const cmd = document.getElementById('pCmd');
+  cmd.placeholder = CMD_EX[c.id] || ('예: ' + c.tag + ' 업무 도와줘');
+  cmd.value = cmdDraft[c.id] || '';
   const linkSect = document.getElementById('linkSect');
   const box = document.getElementById('pLinks');
   const links = c.links || [];
@@ -3033,20 +3329,15 @@ document.getElementById('pToggle').addEventListener('click', () => {
 document.getElementById('copyBtn').addEventListener('click', async e => {
   if (!state.selected) return;
   const btn = e.currentTarget;
-  const text = CMAP[state.selected].prompt;
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch (err) {
-    const ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch (e2) { }
-    document.body.removeChild(ta);
-  }
-  btn.textContent = '복사했어요 ✓';
+  const ok = await copyText(CMAP[state.selected].prompt);
+  btn.textContent = ok ? '복사했어요 ✓' : '복사 실패';
   btn.classList.add('done');
   setTimeout(() => { btn.textContent = '프롬프트 복사'; btn.classList.remove('done'); }, 1600);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (editor.classList.contains('open')) closeEditor(); else closeDrawer();
+});
 
 cv.addEventListener('click', e => {
   const rect = cv.getBoundingClientRect();
@@ -3082,6 +3373,250 @@ cv.addEventListener('mousemove', e => {
   cv.style.cursor = hit ? 'pointer' : 'default';
 });
 window.addEventListener('resize', () => { fit(); });
+
+/* =========================================================
+   클로드 바로 실행 · 동료 추가/수정
+   ========================================================= */
+const toastEl = document.getElementById('toast');
+let toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.top = '-1000px';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { }
+  document.body.removeChild(ta);
+  return ok;
+}
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { }
+  return legacyCopy(text);
+}
+
+const cmdDraft = {};
+const pCmd = document.getElementById('pCmd');
+pCmd.addEventListener('input', () => { if (state.selected) cmdDraft[state.selected] = pCmd.value; });
+pCmd.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('runBtn').click(); }
+});
+
+function runWithClaude() {
+  if (!state.selected) return;
+  const c = CMAP[state.selected];
+  const cmd = pCmd.value.trim();
+  const combined = cmd ? c.prompt + '\n\n[원장님 요청]\n' + cmd : c.prompt;
+  const url = 'https://claude.ai/new?q=' + encodeURIComponent(combined);
+  window.open(url, '_blank', 'noopener');
+  copyText(combined).then(ok => toast(ok
+    ? '클로드 새 창으로 넘겼어요 (클립보드에도 복사됨)'
+    : '클로드 새 창으로 넘겼어요'));
+  beep(980, 0.05);
+}
+document.getElementById('runBtn').addEventListener('click', runWithClaude);
+
+/* ---------- 편집 모달 ---------- */
+const editor = document.getElementById('editor');
+const edName = document.getElementById('edName');
+const edTag = document.getElementById('edTag');
+const edRoom = document.getElementById('edRoom');
+const edDo = document.getElementById('edDo');
+const edPrompt = document.getElementById('edPrompt');
+const edL1 = document.getElementById('edL1');
+const edL2 = document.getElementById('edL2');
+const edU1 = document.getElementById('edU1');
+const edU2 = document.getElementById('edU2');
+const edTitle = document.getElementById('edTitle');
+const edSub = document.getElementById('edSub');
+const edDelete = document.getElementById('edDelete');
+let edTarget = null, edHair = HAIR_COLORS[0], edSuit = SUIT_COLORS[0];
+
+function paintSwatches(el, colors, current, pick) {
+  el.innerHTML = '';
+  colors.forEach(col => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sw';
+    b.style.background = col;
+    b.setAttribute('aria-checked', String(col.toLowerCase() === String(current).toLowerCase()));
+    b.addEventListener('click', () => { pick(col); paintSwatches(el, colors, col, pick); });
+    el.appendChild(b);
+  });
+}
+
+function openEditor(id) {
+  edTarget = id || 'new';
+  const isNew = edTarget === 'new';
+  const c = isNew ? null : CMAP[edTarget];
+  if (!isNew && !c) return;
+  const p = isNew ? null : PMAP[edTarget];
+  edTitle.textContent = isNew ? '새 동료 추가' : '동료 수정';
+  edSub.textContent = isNew
+    ? '추가하면 선택한 방에 캐릭터가 생기고 자동 저장됩니다.'
+    : '고친 내용은 바로 저장되고, 새로고침해도 유지됩니다.';
+  edName.value = isNew ? '' : c.name;
+  edTag.value = isNew ? '' : c.tag;
+  edRoom.value = isNew ? (state.focus !== 'all' ? state.focus : 'A') : (p ? p.homeRoom : c.room);
+  edDo.value = isNew ? '' : (c.tasks[0] || '');
+  edPrompt.value = isNew ? '' : c.prompt;
+  edL1.value = !isNew && c.links[0] ? c.links[0].label : '';
+  edU1.value = !isNew && c.links[0] ? c.links[0].url : '';
+  edL2.value = !isNew && c.links[1] ? c.links[1].label : '';
+  edU2.value = !isNew && c.links[1] ? c.links[1].url : '';
+  edHair = isNew ? HAIR_COLORS[CHARS.length % HAIR_COLORS.length] : c.look.hair;
+  edSuit = isNew ? SUIT_COLORS[CHARS.length % SUIT_COLORS.length] : c.look.suit;
+  paintSwatches(document.getElementById('swHair'), HAIR_COLORS, edHair, v => { edHair = v; });
+  paintSwatches(document.getElementById('swSuit'), SUIT_COLORS, edSuit, v => { edSuit = v; });
+  edDelete.hidden = isNew || !c.custom;
+  editor.classList.add('open');
+  editor.setAttribute('aria-hidden', 'false');
+  setTimeout(() => { try { edName.focus(); } catch (e) { } }, 60);
+}
+function closeEditor() {
+  editor.classList.remove('open');
+  editor.setAttribute('aria-hidden', 'true');
+  edTarget = null;
+}
+function normUrl(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u;
+}
+
+function refreshStaff(selId) {
+  buildOverlay();
+  buildStaff();
+  document.getElementById('staffCount').textContent = CHARS.length;
+  syncUI();
+  if (selId && CMAP[selId]) select(selId);
+}
+
+function saveEditor() {
+  const isNew = edTarget === 'new';
+  const targetId = isNew ? null : edTarget;
+  if (!isNew && !CMAP[targetId]) { closeEditor(); return; }
+  const name = edName.value.trim() || '새 동료';
+  const tag = edTag.value.trim() || 'AI 동료';
+  const room = ROOMS[edRoom.value] ? edRoom.value : 'A';
+  const doText = edDo.value.trim();
+  const prompt = edPrompt.value.trim();
+  const links = [];
+  [[edL1, edU1], [edL2, edU2]].forEach(([l, u]) => {
+    const url = normUrl(u.value);
+    if (url && links.length < 2) links.push({ label: l.value.trim() || ('링크 ' + (links.length + 1)), url });
+  });
+
+  let id = targetId;
+  if (isNew) {
+    id = 'u' + Date.now().toString(36) + Math.floor(Math.random() * 900 + 100);
+    const idx = CHARS.length;
+    const slot = pickSlot(room);
+    const skin = SKIN_COLORS[idx % SKIN_COLORS.length];
+    const c = {
+      id, name, tag, room, x: slot.x, y: slot.y,
+      look: {
+        hair: edHair, style: HAIR_STYLES[idx % HAIR_STYLES.length],
+        skin: skin[0], skin2: skin[1], suit: edSuit,
+        shirt: '#f2e9d5', pants: '#3c3f4a', seed: idx + 1,
+        hold: idx % 3 === 0 ? 'book' : (idx % 3 === 1 ? 'tablet' : 'mug')
+      },
+      desc: doText ? doText.slice(0, 46) : tag + ' 업무를 맡았습니다.',
+      tasks: [doText || '첫 업무를 준비하는 중'],
+      rest: '휴게실에서 잠깐 쉬는 중',
+      prompt: prompt || DEFAULT_PROMPT,
+      links, custom: true
+    };
+    CHARS.push(c);
+    CMAP[id] = c;
+    const p = {
+      id, room, x: c.x, y: c.y, homeRoom: room, homeX: c.x, homeY: c.y,
+      mode: 'work', queue: [], moving: false, restSpot: null,
+      phase: Math.random() * 6, alpha: 1, portal: null
+    };
+    people.push(p);
+    PMAP[id] = p;
+  } else {
+    const c = CMAP[targetId], p = PMAP[targetId];
+    c.name = name;
+    c.tag = tag;
+    c.prompt = prompt || c.prompt;
+    c.links = links;
+    c.look.hair = edHair;
+    c.look.suit = edSuit;
+    if (doText) {
+      c.tasks = [doText];
+      if (c.custom || !c.desc) c.desc = doText.slice(0, 46);
+    }
+    if (p.homeRoom !== room) {
+      const slot = pickSlot(room, targetId);
+      c.room = room; c.x = slot.x; c.y = slot.y;
+      p.homeRoom = room; p.homeX = slot.x; p.homeY = slot.y;
+      p.room = room; p.x = slot.x; p.y = slot.y;
+      p.mode = 'work'; p.queue = []; p.moving = false; p.restSpot = null;
+    }
+  }
+  closeEditor();
+  refreshStaff(id);
+  saveStaff();
+  toast(isNew ? '동료를 추가했어요' : '저장했어요');
+  beep(860, 0.05);
+}
+
+function deleteChar(id) {
+  const c = CMAP[id];
+  if (!c || !c.custom) return;
+  const ci = CHARS.indexOf(c);
+  if (ci >= 0) CHARS.splice(ci, 1);
+  delete CMAP[id];
+  const pi = people.findIndex(p => p.id === id);
+  if (pi >= 0) people.splice(pi, 1);
+  delete PMAP[id];
+  delete cmdDraft[id];
+  if (state.selected === id) closeDrawer();
+  if (state.talker === id) state.talker = null;
+  closeEditor();
+  refreshStaff(null);
+  saveStaff();
+  toast('동료를 삭제했어요');
+}
+
+document.getElementById('addBtn').addEventListener('click', () => openEditor('new'));
+document.getElementById('editBtn').addEventListener('click', () => { if (state.selected) openEditor(state.selected); });
+document.getElementById('edClose').addEventListener('click', closeEditor);
+document.getElementById('edCancel').addEventListener('click', closeEditor);
+document.getElementById('edSave').addEventListener('click', saveEditor);
+edDelete.addEventListener('click', () => { if (edTarget && edTarget !== 'new') deleteChar(edTarget); });
+editor.addEventListener('click', e => { if (e.target === editor) closeEditor(); });
+
+/* 기본값 초기화 — 두 번 눌러야 실행 */
+const resetBtn = document.getElementById('resetBtn');
+let resetArm = 0, resetTimer = 0;
+resetBtn.addEventListener('click', () => {
+  if (Date.now() >= resetArm) {
+    resetArm = Date.now() + 3200;
+    resetBtn.textContent = '정말 초기화할까요?';
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { resetBtn.textContent = '기본값 초기화'; }, 3400);
+    return;
+  }
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { }
+  location.reload();
+});
 
 /* ---------- boot ---------- */
 buildOverlay();
