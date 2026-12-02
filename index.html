@@ -401,7 +401,7 @@
   }
   .f input::placeholder,.f textarea::placeholder{color:#57544e}
   .f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:#6a7286}
-  .f textarea{resize:vertical;min-height:104px;max-height:220px;line-height:1.62;font-size:10.5px;font-family:'IBM Plex Mono','Pretendard',monospace}
+  .f textarea{resize:vertical;min-height:118px;max-height:220px;line-height:1.62;font-size:10.5px;font-family:'IBM Plex Mono','Pretendard',monospace}
   .f textarea::-webkit-scrollbar{width:5px}
   .f textarea::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
   .linkRow{display:grid;grid-template-columns:104px 1fr;gap:6px;margin-bottom:6px}
@@ -504,7 +504,7 @@
       <div class="scene" id="scene">
         <canvas id="sceneCanvas" width="1440" height="900" aria-label="EPL AI 오피스"></canvas>
         <div class="overlay" id="overlay"></div>
-        <div class="hint">캐릭터를 클릭하면 지금 하는 일과 실전 프롬프트가 열립니다</div>
+        <div class="hint">캐릭터를 클릭하면 클로드 실행 · 프롬프트 · 링크가 열립니다</div>
       </div>
       <div class="sceneFoot">
         <span class="live"><i></i>LIVE</span>
@@ -3625,6 +3625,8 @@ function paintSwatches(el, colors, current, pick) {
     b.type = 'button';
     b.className = 'sw';
     b.style.background = col;
+    b.setAttribute('aria-label', col);
+    b.title = col;
     b.setAttribute('aria-checked', String(col.toLowerCase() === String(current).toLowerCase()));
     b.addEventListener('click', () => { pick(col); paintSwatches(el, colors, col, pick); });
     el.appendChild(b);
