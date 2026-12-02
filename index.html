@@ -273,9 +273,14 @@
     color:#6f6b64;text-transform:uppercase;margin-bottom:6px;
   }
   .sect p{margin:0;font-size:11.5px;line-height:1.68;color:#cdc6b8}
+  .promptWrap{position:relative}
   .promptBox{
     background:#0a0c10;border:1px solid #262b34;border-radius:8px;
-    padding:9px 10px;max-height:196px;overflow-y:auto;position:relative;
+    padding:9px 10px;max-height:232px;overflow-y:auto;position:relative;
+  }
+  .promptFade{
+    position:absolute;left:1px;right:1px;bottom:1px;height:26px;pointer-events:none;
+    background:linear-gradient(rgba(10,12,16,0),#0a0c10);border-radius:0 0 8px 8px;
   }
   .promptBox::-webkit-scrollbar{width:5px}
   .promptBox::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
@@ -419,7 +424,10 @@
           </div>
           <div class="sect">
             <span class="lbl">실전 프롬프트 · 복사해서 쓰세요</span>
-            <div class="promptBox"><pre id="pPrompt"></pre></div>
+            <div class="promptWrap">
+              <div class="promptBox"><pre id="pPrompt"></pre></div>
+              <span class="promptFade"></span>
+            </div>
             <button class="copyBtn" id="copyBtn">프롬프트 복사</button>
           </div>
           <div class="sect" id="linkSect">
