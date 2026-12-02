@@ -3616,10 +3616,10 @@ const resetBtn = document.getElementById('resetBtn');
 let resetArm = 0, resetTimer = 0;
 resetBtn.addEventListener('click', () => {
   if (Date.now() >= resetArm) {
-    resetArm = Date.now() + 3200;
+    resetArm = Date.now() + 6000;
     resetBtn.textContent = '정말 초기화할까요?';
     clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => { resetBtn.textContent = '기본값 초기화'; }, 3400);
+    resetTimer = setTimeout(() => { resetBtn.textContent = '기본값 초기화'; }, 6200);
     return;
   }
   try { localStorage.removeItem(STORE_KEY); } catch (e) { }
