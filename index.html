@@ -401,10 +401,10 @@
   }
   .f input::placeholder,.f textarea::placeholder{color:#57544e}
   .f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:#6a7286}
-  .f textarea{resize:vertical;min-height:86px;max-height:220px;line-height:1.62;font-size:10.5px;font-family:'IBM Plex Mono','Pretendard',monospace}
+  .f textarea{resize:vertical;min-height:104px;max-height:220px;line-height:1.62;font-size:10.5px;font-family:'IBM Plex Mono','Pretendard',monospace}
   .f textarea::-webkit-scrollbar{width:5px}
   .f textarea::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
-  .linkRow{display:grid;grid-template-columns:92px 1fr;gap:6px;margin-bottom:6px}
+  .linkRow{display:grid;grid-template-columns:104px 1fr;gap:6px;margin-bottom:6px}
   .linkRow input{font-size:10.5px}
   .swRow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
   .swRow em{font-style:normal;font-size:9px;color:#6f6b64;width:24px;flex:none}
@@ -2712,6 +2712,12 @@ function pickSlot(room, excludeId) {
 
 const CMAP = Object.fromEntries(CHARS.map(c => [c.id, c]));
 
+/* 지금 하는 일 한 줄 (설명이 같은 말이면 한 번만) */
+function doLine(c, p) {
+  const task = p.mode === 'rest' ? c.rest : c.tasks[Math.floor(state.t / 5) % c.tasks.length];
+  return c.desc && c.desc !== task ? task + ' — ' + c.desc : task;
+}
+
 /* ---------- runtime state ---------- */
 const state = {
   focus: 'all',
@@ -3147,6 +3153,8 @@ function buildStaff() {
   });
   const cnt = document.getElementById('staffCount');
   if (cnt) cnt.textContent = CHARS.length;
+  const kb = document.querySelector('.kicker b');
+  if (kb) kb.textContent = CHARS.length + '명의 동료가 일하는 중';
 }
 function paintListPortrait(canvas, look) {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -3180,7 +3188,7 @@ function select(id) {
   document.getElementById('pName').textContent = c.name;
   document.getElementById('pRole').textContent = c.tag;
   document.getElementById('pRoom').textContent = ROOMS[p.room].name;
-  document.getElementById('pDo').textContent = (p.mode === 'rest' ? c.rest : c.tasks[Math.floor(state.t / 5) % c.tasks.length]) + ' — ' + c.desc;
+  document.getElementById('pDo').textContent = doLine(c, p);
   document.getElementById('pPrompt').textContent = c.prompt;
   const cmd = document.getElementById('pCmd');
   cmd.placeholder = CMD_EX[c.id] || ('예: ' + c.tag + ' 업무 도와줘');
@@ -3217,7 +3225,7 @@ function updateStatusUI() {
   stat.className = 'pStat ' + (resting ? 'off' : 'on');
   stat.querySelector('span').textContent = p.moving ? '이동 중' : (resting ? '휴식 중' : '작업 중');
   document.getElementById('pRoom').textContent = ROOMS[p.room].name;
-  document.getElementById('pDo').textContent = (resting ? c.rest : c.tasks[Math.floor(state.t / 5) % c.tasks.length]) + ' — ' + c.desc;
+  document.getElementById('pDo').textContent = doLine(c, p);
   const tg = document.getElementById('pToggle');
   tg.textContent = resting ? '업무 복귀' : '휴게실로 보내기';
   tg.classList.toggle('back', resting);
