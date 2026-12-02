@@ -952,20 +952,34 @@ function riverView(x, y, w, h) {
   glow(tx, hor - th * 1.14, 9, '255,96,92', 0.5);
 
   // 한강 물
-  ctx.fillStyle = lg(0, hor, 0, y + h, [0, '#16243c', 0.3, '#101c30', 1, '#081120']);
+  ctx.fillStyle = lg(0, hor, 0, y + h, [0, '#223454', 0.35, '#16233c', 1, '#0a1322']);
   ctx.fillRect(x, hor, w, y + h - hor);
-  ctx.fillStyle = lg(0, hor - 4, 0, hor + 8, [0, 'rgba(255,186,126,0)', 0.45, 'rgba(255,190,132,.20)', 1, 'rgba(255,180,120,0)']);
-  ctx.fillRect(x, hor - 4, w, 12);
+  // 도시 불빛이 물에 번지는 띄
+  ctx.fillStyle = lg(0, hor - 6, 0, hor + 10, [0, 'rgba(255,190,130,0)', 0.5, 'rgba(255,196,140,.28)', 1, 'rgba(255,180,120,0)']);
+  ctx.fillRect(x, hor - 6, w, 16);
+  // 잔물결 (정적 베이스)
+  for (let i = 0; i < Math.round(w / 5); i++) {
+    const rx = x + hash(i * 7 + 2) * w;
+    const ry = hor + 3 + hash(i * 11 + 5) * (y + h - hor - 6);
+    ctx.fillStyle = 'rgba(178,204,236,' + (0.05 + hash(i * 3) * 0.10).toFixed(3) + ')';
+    ctx.fillRect(rx, ry, 3 + hash(i) * 8, 1);
+  }
   // 달빛 길
-  ctx.fillStyle = lg(mx - mr * 2.4, 0, mx + mr * 2.4, 0, [0, 'rgba(248,238,208,0)', 0.5, 'rgba(248,238,208,.15)', 1, 'rgba(248,238,208,0)']);
-  ctx.fillRect(mx - mr * 2.4, hor, mr * 4.8, y + h - hor);
+  ctx.fillStyle = lg(mx - mr * 2.6, 0, mx + mr * 2.6, 0, [0, 'rgba(248,238,208,0)', 0.5, 'rgba(248,238,208,.18)', 1, 'rgba(248,238,208,0)']);
+  ctx.fillRect(mx - mr * 2.6, hor, mr * 5.2, y + h - hor);
+  for (let i = 0; i < 9; i++) {
+    const yy = hor + 4 + i * ((y + h - hor - 8) / 9);
+    const ww = mr * (1.4 + hash(i * 5) * 2.4);
+    ctx.fillStyle = 'rgba(248,238,208,' + (0.06 + hash(i * 9) * 0.13).toFixed(3) + ')';
+    ctx.fillRect(mx - ww / 2, yy, ww, 1.2);
+  }
 
   // 한강 대교
-  const by = hor + h * 0.075;
-  const bh = Math.max(4.5, h * 0.062);
+  const by = hor + h * 0.058;
+  const bh = Math.max(5, h * 0.072);
   const seg = Math.max(11, w / 15);
-  fRect(x, by, w, 3, '#151f34');
-  fRect(x, by + 3, w, 1.1, 'rgba(255,215,160,.16)');
+  fRect(x - 4, by, w + 8, 3.6, '#141e33');
+  fRect(x - 4, by + 3.6, w + 8, 1.2, 'rgba(255,215,160,.20)');
   ctx.strokeStyle = 'rgba(26,38,58,.95)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -982,9 +996,12 @@ function riverView(x, y, w, h) {
   for (let lx = x + 3; lx < x + w; lx += 10) {
     fCirc(lx, by - bh - 1.1, 1, '#ffd9a4');
     glow(lx, by - bh - 1.1, 5, '255,206,140', 0.26);
+    // 물에 비친 다리 불빛
+    ctx.fillStyle = 'rgba(255,206,140,' + (0.08 + hash(lx) * 0.10).toFixed(3) + ')';
+    ctx.fillRect(lx - 0.5, by + 4.4, 1.6, h * 0.10);
   }
   for (let px = x + w * 0.14; px < x + w - 4; px += w * 0.28) {
-    fRect(px, by + 3, 2.6, h * 0.12, '#0d1626');
+    fRect(px, by + 3.6, 2.6, h * 0.11, '#0d1626');
   }
   // 유람선
   const bx2 = x + w * 0.63, by2 = hor + h * 0.29;
@@ -1867,7 +1884,7 @@ function drawWindowLive(win, t) {
       ctx.beginPath();
       ctx.rect(px + 1.5, py + 1.5, pw - 3, ph - 3);
       ctx.clip();
-      const wTop = py + ph * 0.705;
+      const wTop = py + ph * 0.69;
       for (let i = 0; i < 8; i++) {
         const hx = hash(i * 13 + ci * 31 + ri * 7 + 9);
         const gx = px + ((hx + t * 0.018) % 1) * pw;
@@ -1876,7 +1893,7 @@ function drawWindowLive(win, t) {
         ctx.fillStyle = 'rgba(255,226,182,' + a.toFixed(3) + ')';
         ctx.fillRect(gx, gy, 3 + hash(i) * 7, 1);
       }
-      const ly = py + ph * 0.622;
+      const ly = py + ph * 0.601;
       for (let i = 0; i < 4; i++) {
         const lx = px + (0.08 + i * 0.24) * pw;
         const a = 0.18 + 0.5 * Math.abs(Math.sin(t * 2.3 + i * 1.9 + ci * 0.7 + ri));
