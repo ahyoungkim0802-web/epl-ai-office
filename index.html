@@ -901,6 +901,101 @@ function roomShell(r) {
   rr(x + 0.8, y + 0.8, w - 1.6, h - 1.6, 5); ctx.stroke();
 }
 
+/* ---------- 창밖: 한강 야경 ---------- */
+function riverView(x, y, w, h) {
+  const hor = y + h * 0.615;                       // 강 건너 수평선
+  // 하늘
+  ctx.fillStyle = lg(0, y, 0, hor, [0, '#070c1c', 0.34, '#0d1630', 0.66, '#1a2748', 0.88, '#2c3a58', 1, '#4a4760']);
+  ctx.fillRect(x, y, w, hor - y);
+  // 별
+  for (let i = 0; i < Math.round(w / 8); i++) {
+    const sx = x + hash(i * 17 + 5) * w;
+    const sy = y + hash(i * 29 + 11) * (hor - y) * 0.84;
+    ctx.fillStyle = 'rgba(222,232,255,' + (0.16 + hash(i * 7) * 0.5).toFixed(3) + ')';
+    ctx.fillRect(sx, sy, 1.3, 1.3);
+  }
+  // 달
+  const mx = x + w * 0.785, my = y + h * 0.185, mr = Math.max(3.2, Math.min(w, h) * 0.05);
+  glow(mx, my, mr * 7, '255,232,190', 0.26);
+  fCirc(mx, my, mr, '#f8efd0');
+  fCirc(mx - mr * 0.3, my - mr * 0.32, mr * 0.42, '#fffdf2');
+
+  // 건너편 스카이라인
+  const n = Math.max(10, Math.round(w / 9));
+  for (let i = 0; i < n; i++) {
+    const bx = x + (i / n) * w;
+    const bh = h * 0.05 + hash(i * 13 + 3) * h * 0.085;
+    const bw = w / n - 0.8;
+    ctx.fillStyle = i % 3 ? '#0e1830' : '#121d38';
+    ctx.fillRect(bx, hor - bh, bw, bh + 1);
+    if (hash(i * 5 + 1) > 0.45) {
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = 'rgba(255,206,146,' + (0.2 + hash(i * 3 + k) * 0.34).toFixed(3) + ')';
+        ctx.fillRect(bx + 1 + hash(i + k) * Math.max(1, bw - 3), hor - bh + 2.5 + k * 3, 1.3, 1.3);
+      }
+    }
+  }
+  // 남산타워 실루엣
+  const tx = x + w * 0.175, th = h * 0.36;
+  ctx.fillStyle = '#0a1220';
+  ctx.beginPath();
+  ctx.moveTo(tx - 26, hor);
+  ctx.quadraticCurveTo(tx - 8, hor - th * 0.34, tx - 1.4, hor - th * 0.6);
+  ctx.quadraticCurveTo(tx + 9, hor - th * 0.33, tx + 27, hor);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#0e1a2e';
+  ctx.fillRect(tx - 1.4, hor - th * 0.9, 2.8, th * 0.32);
+  fRR(tx - 4.4, hor - th * 0.93, 8.8, 4.4, 1.5, '#111e34');
+  ctx.fillRect(tx - 0.7, hor - th * 1.12, 1.4, th * 0.2);
+  fCirc(tx, hor - th * 1.14, 1.1, '#e2575c');
+  glow(tx, hor - th * 1.14, 9, '255,96,92', 0.5);
+
+  // 한강 물
+  ctx.fillStyle = lg(0, hor, 0, y + h, [0, '#16243c', 0.3, '#101c30', 1, '#081120']);
+  ctx.fillRect(x, hor, w, y + h - hor);
+  ctx.fillStyle = lg(0, hor - 4, 0, hor + 8, [0, 'rgba(255,186,126,0)', 0.45, 'rgba(255,190,132,.20)', 1, 'rgba(255,180,120,0)']);
+  ctx.fillRect(x, hor - 4, w, 12);
+  // 달빛 길
+  ctx.fillStyle = lg(mx - mr * 2.4, 0, mx + mr * 2.4, 0, [0, 'rgba(248,238,208,0)', 0.5, 'rgba(248,238,208,.15)', 1, 'rgba(248,238,208,0)']);
+  ctx.fillRect(mx - mr * 2.4, hor, mr * 4.8, y + h - hor);
+
+  // 한강 대교
+  const by = hor + h * 0.075;
+  const bh = Math.max(4.5, h * 0.062);
+  const seg = Math.max(11, w / 15);
+  fRect(x, by, w, 3, '#151f34');
+  fRect(x, by + 3, w, 1.1, 'rgba(255,215,160,.16)');
+  ctx.strokeStyle = 'rgba(26,38,58,.95)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let bx = x; bx <= x + w; bx += seg) {
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx, by - bh);
+  }
+  for (let bx = x; bx + seg <= x + w; bx += seg) {
+    ctx.moveTo(bx, by); ctx.lineTo(bx + seg, by - bh);
+    ctx.moveTo(bx, by - bh); ctx.lineTo(bx + seg, by);
+  }
+  ctx.stroke();
+  fRect(x, by - bh, w, 1.5, '#1c2942');
+  for (let lx = x + 3; lx < x + w; lx += 10) {
+    fCirc(lx, by - bh - 1.1, 1, '#ffd9a4');
+    glow(lx, by - bh - 1.1, 5, '255,206,140', 0.26);
+  }
+  for (let px = x + w * 0.14; px < x + w - 4; px += w * 0.28) {
+    fRect(px, by + 3, 2.6, h * 0.12, '#0d1626');
+  }
+  // 유람선
+  const bx2 = x + w * 0.63, by2 = hor + h * 0.29;
+  fPoly([[bx2 - 8, by2], [bx2 + 8, by2], [bx2 + 5.6, by2 + 3], [bx2 - 5.6, by2 + 3]], '#0a1322');
+  fRect(bx2 - 3.2, by2 - 3, 6.4, 3, '#0e1a2c');
+  fCirc(bx2, by2 - 4, 1, 'rgba(255,238,200,.95)');
+  glow(bx2, by2 - 4, 6, '255,220,160', 0.3);
+  ctx.fillStyle = 'rgba(190,214,240,.10)';
+  ctx.fillRect(bx2 + 8, by2 + 1, 20, 1);
+}
+
 /* ---------- windows ---------- */
 function windowPanes(x, y, w, h, t, o) {
   o = o || {};
@@ -913,40 +1008,12 @@ function windowPanes(x, y, w, h, t, o) {
   // glass
   ctx.save();
   rr(x, y, w, h, 2); ctx.clip();
-  ctx.fillStyle = lg(0, y, 0, y + h, [0, '#1b2c46', 0.45, '#2c4462', 0.8, '#4a6684', 1, '#7d93a4']);
-  ctx.fillRect(x, y, w, h);
-  // moon
-  fCirc(x + w * 0.74, y + h * 0.24, Math.min(w, h) * 0.12, '#f7ecc9');
-  fCirc(x + w * 0.71, y + h * 0.21, Math.min(w, h) * 0.05, '#fffdf0');
-  glow(x + w * 0.74, y + h * 0.24, w * 0.35, '255,240,200', 0.16);
-  // distant city
-  const n = Math.max(6, Math.round(w / 11));
-  for (let i = 0; i < n; i++) {
-    const bx = x + (i / n) * w + hash(i * 7 + x) * 3;
-    const bh = h * (0.16 + hash(i * 13 + y) * 0.34);
-    const bw = w / n - 1.5;
-    ctx.fillStyle = lg(0, y + h - bh, 0, y + h, [0, '#25384f', 1, '#16222f']);
-    ctx.fillRect(bx, y + h - bh, bw, bh);
-    for (let wy = y + h - bh + 4; wy < y + h - 3; wy += 6) {
-      for (let wx = bx + 2; wx < bx + bw - 2; wx += 4.5) {
-        if (hash(wx * 3 + wy * 7) > 0.55) {
-          ctx.fillStyle = hash(wx + wy) > 0.6 ? 'rgba(255,214,150,.85)' : 'rgba(180,214,236,.55)';
-          ctx.fillRect(wx, wy, 1.8, 2.4);
-        }
-      }
-    }
-  }
-  // snow
-  for (let i = 0; i < Math.round(w * h / 900); i++) {
-    const sx = x + hash(i * 5 + 3) * w;
-    const sy = y + hash(i * 11 + 7) * h;
-    ctx.fillStyle = `rgba(240,248,255,${0.35 + hash(i) * 0.45})`;
-    ctx.fillRect(sx, sy, 1.6, 1.6);
-  }
+  riverView(x, y, w, h);
   // glass sheen
-  ctx.fillStyle = lg(x, y, x + w * 0.7, y + h, [0, 'rgba(255,255,255,.10)', 0.4, 'rgba(255,255,255,.02)', 1, 'rgba(255,255,255,0)']);
+  ctx.fillStyle = lg(x, y, x + w * 0.7, y + h, [0, 'rgba(255,255,255,.09)', 0.4, 'rgba(255,255,255,.02)', 1, 'rgba(255,255,255,0)']);
   ctx.fillRect(x, y, w, h);
   ctx.restore();
+  regWindow(x, y, w, h, o.cols || 2, o.rows || 2);
   // mullions
   const cols = o.cols || 2, rows = o.rows || 2;
   ctx.fillStyle = shade(frame, 0.05);
@@ -955,9 +1022,11 @@ function windowPanes(x, y, w, h, t, o) {
   ctx.fillStyle = alpha('#ffe9c4', 0.22);
   for (let i = 1; i < cols; i++) ctx.fillRect(x + (w * i / cols) - 2, y, 1.2, h);
   // sill
-  fRect(x - 10, y + h + 5, w + 20, 6, shade(frame, -0.12));
-  fRect(x - 10, y + h + 5, w + 20, 2, shade(frame, 0.24));
-  fRect(x - 10, y + h + 11, w + 20, 2, 'rgba(24,12,6,.30)');
+  if (o.sill !== false) {
+    fRect(x - 10, y + h + 5, w + 20, 6, shade(frame, -0.12));
+    fRect(x - 10, y + h + 5, w + 20, 2, shade(frame, 0.24));
+    fRect(x - 10, y + h + 11, w + 20, 2, 'rgba(24,12,6,.30)');
+  }
   // curtains
   if (o.curtain !== false) {
     const cc = o.curtainCol || '#c4715c';
@@ -1448,19 +1517,7 @@ function desk(x, y, w) {
   ctx.strokeStyle = 'rgba(64,40,22,.30)'; ctx.lineWidth = 1.4;
   rr(x, y, w, 27, 3); ctx.stroke();
 }
-function monitor(x, y, w, h, kind, t) {
-  // y = bottom of screen (desk top)
-  const top = y - h;
-  glow(x + w / 2, top + h / 2, w * 0.9, '150,200,255', 0.13);
-  // stand
-  fRR(x + w / 2 - 7, y - 5, 14, 5, 2, '#2b3038');
-  fRect(x + w / 2 - 2.4, y - 12, 4.8, 8, '#3a4049');
-  // bezel
-  fRR(x, top, w, h, 4, '#20252c');
-  fRR(x + 1.4, top + 1.4, w - 2.8, h - 2.8, 3, '#2c333c');
-  fRect(x + 1.4, top + 1.4, w - 2.8, 1.4, alpha('#ffffff', 0.08));
-  // screen
-  const sx = x + 4, sy = top + 4, sw = w - 8, sh = h - 10;
+function screenContent(sx, sy, sw, sh, kind, t) {
   ctx.fillStyle = kind === 'chart' ? '#16283a' : (kind === 'mint' ? '#153230' : '#172433');
   ctx.fillRect(sx, sy, sw, sh);
   const ink = kind === 'mint' ? '159,232,210' : '169,200,255';
@@ -1483,19 +1540,79 @@ function monitor(x, y, w, h, kind, t) {
     }
     ctx.stroke();
   } else {
-    for (let i = 0; i < Math.floor((sh - 4) / 5); i++) {
-      const lw = (sw - 12) * (0.3 + hash(i * 7 + x) * 0.65);
+    const rows = Math.max(1, Math.floor((sh - 4) / 5));
+    for (let i = 0; i < rows; i++) {
+      const lw = (sw - 12) * (0.3 + hash(i * 7 + sx) * 0.65);
       ctx.fillStyle = i === 1 ? 'rgba(232,201,142,.85)' : `rgba(${ink},.33)`;
       ctx.fillRect(sx + 2, sy + 4 + i * 5, lw, 2);
     }
     if (Math.floor(t * 2) % 2) {
       ctx.fillStyle = `rgba(${ink},.9)`;
-      ctx.fillRect(sx + 2, sy + 4 + Math.floor((sh - 4) / 5) * 5, 4, 2);
+      ctx.fillRect(sx + 2, sy + 4 + rows * 5, 4, 2);
     }
   }
   // glass reflection
   ctx.fillStyle = lg(sx, sy, sx + sw, sy + sh, [0, 'rgba(255,255,255,.07)', 0.5, 'rgba(255,255,255,.01)', 1, 'rgba(255,255,255,0)']);
   ctx.fillRect(sx, sy, sw, sh);
+}
+/* 작은 사과 로고 느낌 (은색 톤) */
+function appleMark(cx, cy, s) {
+  const c = 'rgba(122,130,140,.55)';
+  fCirc(cx - s * 0.34, cy + s * 0.16, s * 0.5, c);
+  fCirc(cx + s * 0.34, cy + s * 0.16, s * 0.5, c);
+  fCirc(cx, cy + s * 0.3, s * 0.62, c);
+  fRect(cx - s * 0.06, cy - s * 0.72, s * 0.18, s * 0.5, c);
+  ctx.save();
+  ctx.translate(cx + s * 0.34, cy - s * 0.62);
+  ctx.rotate(-0.55);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.44, s * 0.2, 0, 0, TAU);
+  ctx.fillStyle = c; ctx.fill();
+  ctx.restore();
+}
+/* 책상 위: 실버 iMac / MacBook */
+function monitor(x, y, w, h, kind, t, form) {
+  // y = 책상 상판, 화면은 위로 h
+  const cx = x + w / 2;
+  const top = y - h;
+  if (form === 'macbook') {
+    const sw = w * 0.94, sh = h * 0.72;
+    const sx = cx - sw / 2, sy = y - 11 - sh;
+    glow(cx, sy + sh / 2, w * 0.8, '150,200,255', 0.10);
+    // 실버 베이스(키보드 덱)
+    ctx.beginPath();
+    ctx.moveTo(cx - sw * 0.56, y - 4);
+    ctx.lineTo(cx + sw * 0.56, y - 4);
+    ctx.lineTo(cx + sw * 0.62, y - 0.6);
+    ctx.lineTo(cx - sw * 0.62, y - 0.6);
+    ctx.closePath();
+    ctx.fillStyle = lg(cx - sw * 0.6, 0, cx + sw * 0.6, 0, [0, '#8d959d', 0.45, '#dfe4e9', 1, '#a7afb7']);
+    ctx.fill();
+    fRect(cx - sw * 0.15, y - 2.8, sw * 0.3, 1, 'rgba(70,78,88,.40)');
+    // 화면
+    fRR(sx - 1.4, sy - 1.4, sw + 2.8, sh + 2.8, 3, '#c9d0d6');
+    fRR(sx, sy, sw, sh, 2.2, '#232830');
+    screenContent(sx + 2.2, sy + 2.2, sw - 4.4, sh - 4.4, kind, t);
+    fRect(cx - 0.9, sy + 0.9, 1.8, 0.8, '#59616a');
+    return;
+  }
+  // iMac — 실버 알루미늄 일체형
+  glow(cx, top + h / 2, w * 0.95, '150,200,255', 0.12);
+  // L자 받침
+  fRR(cx - 14, y - 3.6, 28, 3.6, 1.4, '#b0b8c0');
+  fRect(cx - 14, y - 3.6, 28, 1, '#d5dbe1');
+  fRR(cx - 5.4, y - 15, 10.8, 12, 1.2, '#aab2ba');
+  fRect(cx - 5.4, y - 15, 2.4, 12, '#c6cdd4');
+  // 바디
+  fRR(x, top, w, h - 15, 3.2, '#c6ccd3');
+  fRR(x + 0.8, top + 0.8, w - 1.6, h - 16.6, 2.6, '#e4e8ec');
+  // 화면
+  const sx = x + 2.4, sy = top + 2.4, sw = w - 4.8, sh = h - 16 - 4.8 - 7.6;
+  screenContent(sx, sy, sw, sh, kind, t);
+  // 턱 + 로고
+  const chinY = sy + sh + 0.6;
+  fRect(x + 2.4, chinY, w - 4.8, Math.max(2, y - 15 - chinY), '#dfe4e9');
+  appleMark(cx, chinY + Math.max(2, y - 15 - chinY) * 0.46, 2.3);
 }
 function mug(x, y, c) {
   fRR(x, y - 9, 9, 9, 2, c || '#efe4cc');
@@ -1737,8 +1854,39 @@ function puppy(x, y, t) {
 }
 
 /* ---------- wall clock ---------- */
-const LIVE = { clocks: [], arcade: null };
+const LIVE = { clocks: [], arcade: null, windows: [] };
 function regClock(cx, cy, r) { LIVE.clocks.push({ cx, cy, r }); }
+function regWindow(x, y, w, h, cols, rows) { LIVE.windows.push({ x, y, w, h, cols, rows }); }
+/* 창밖 한강 물결·다리 조명 반짝임 (캐시 위에 매 프레임) */
+function drawWindowLive(win, t) {
+  const pw = win.w / win.cols, ph = win.h / win.rows;
+  for (let ci = 0; ci < win.cols; ci++) {
+    for (let ri = 0; ri < win.rows; ri++) {
+      const px = win.x + ci * pw, py = win.y + ri * ph;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px + 1.5, py + 1.5, pw - 3, ph - 3);
+      ctx.clip();
+      const wTop = py + ph * 0.705;
+      for (let i = 0; i < 8; i++) {
+        const hx = hash(i * 13 + ci * 31 + ri * 7 + 9);
+        const gx = px + ((hx + t * 0.018) % 1) * pw;
+        const gy = wTop + hash(i * 5 + ci * 3) * (py + ph - wTop - 2);
+        const a = 0.04 + 0.11 * Math.abs(Math.sin(t * 1.7 + i * 1.3 + hx * 9));
+        ctx.fillStyle = 'rgba(255,226,182,' + a.toFixed(3) + ')';
+        ctx.fillRect(gx, gy, 3 + hash(i) * 7, 1);
+      }
+      const ly = py + ph * 0.622;
+      for (let i = 0; i < 4; i++) {
+        const lx = px + (0.08 + i * 0.24) * pw;
+        const a = 0.18 + 0.5 * Math.abs(Math.sin(t * 2.3 + i * 1.9 + ci * 0.7 + ri));
+        ctx.fillStyle = 'rgba(255,214,150,' + a.toFixed(3) + ')';
+        ctx.fillRect(lx, ly, 1.2, 1.2);
+      }
+      ctx.restore();
+    }
+  }
+}
 function wallClockFace(cx, cy, r) {
   softShadow(cx, cy + r + 4, r * 0.9, 5, 0.18);
   fCirc(cx, cy, r + 3.2, '#513722');
@@ -1807,9 +1955,9 @@ function roomA(t) {
   roomShell(r);
   // wall decor
   bookshelf(X(12), Y(14), 150, 124, 11);
-  wallSign(X(176), Y(16), 200, 68, '수업 · 교재실', 'READ & BUILD', '#b5564a');
-  wallClockFace(X(400), Y(56), 15); regClock(X(400), Y(56), 15);
-  windowPanes(X(428), Y(22), 264, 96, t, { cols: 3, curtainCol: '#b8795e', curtain: true });
+  wallSign(X(176), Y(16), 160, 68, '수업 · 교재실', 'READ & BUILD', '#b5564a');
+  wallClockFace(X(356), Y(54), 14); regClock(X(356), Y(54), 14);
+  windowPanes(X(392), Y(14), 308, 122, t, { cols: 4, rows: 1, curtain: false, sill: false });
   framedArt(X(176), Y(92), 34, 26, 'leaf');
   framedArt(X(214), Y(92), 30, 26, 'line');
   // floor pieces
@@ -1818,9 +1966,9 @@ function roomA(t) {
   desk(X(16), Y(166), 140);
   desk(X(198), Y(172), 140);
   desk(X(380), Y(166), 140);
-  monitor(X(48), Y(166), 60, 44, 'doc', t);
-  monitor(X(230), Y(172), 60, 44, 'chart', t);
-  monitor(X(412), Y(166), 60, 44, 'waves', t);
+  monitor(X(46), Y(166), 64, 48, 'doc', t);
+  monitor(X(224), Y(172), 58, 40, 'chart', t, 'macbook');
+  monitor(X(406), Y(166), 64, 48, 'waves', t);
   // desk details
   mug(X(146), Y(166), '#e8dcc6');
   booksStack(X(200), Y(172), 3);
@@ -1848,23 +1996,20 @@ function roomC(t) {
   roomShell(r);
   corkboard(X(12), Y(14), 158, 100, 23);
   wallSign(X(182), Y(14), 186, 66, '리포트 · 상담실', 'REPORT & CARE', '#7d6aa0');
-  windowPanes(X(390), Y(22), 178, 92, t, { cols: 2, curtainCol: '#8f9d7a', curtain: true });
-  framedArt(X(588), Y(20), 44, 34, 'sun');
-  framedArt(X(644), Y(20), 34, 34, 'leaf');
-  framedArt(X(588), Y(64), 90, 46, 'line');
-  // printer on side cabinet
-  fRR(X(578), Y(120), 104, 40, 3, '#6b4a2e');
-  fRect(X(578), Y(120), 104, 4, '#8a6a45');
-  fRect(X(584), Y(126), 92, 2, 'rgba(0,0,0,.18)');
-  printer(X(610), Y(124));
+  windowPanes(X(374), Y(14), 314, 122, t, { cols: 4, rows: 1, curtain: false, sill: false });
+  // printer on side cabinet — 통창 왼쪽 벽 아래
+  fRR(X(204), Y(120), 104, 40, 3, '#6b4a2e');
+  fRect(X(204), Y(120), 104, 4, '#8a6a45');
+  fRect(X(210), Y(126), 92, 2, 'rgba(0,0,0,.18)');
+  printer(X(236), Y(124));
   // floor
   rugRect(X(34), Y(246), 470, 92, '#c6b18c', '#977247', '#8a6139');
   desk(X(16), Y(166), 140);
   desk(X(198), Y(172), 140);
   desk(X(380), Y(166), 140);
-  monitor(X(48), Y(168), 60, 44, 'chart', t);
-  monitor(X(230), Y(168), 60, 44, 'doc', t);
-  monitor(X(412), Y(168), 60, 44, 'chart', t);
+  monitor(X(46), Y(166), 64, 48, 'chart', t);
+  monitor(X(226), Y(172), 58, 40, 'doc', t, 'macbook');
+  monitor(X(408), Y(166), 64, 48, 'chart', t);
   booksStack(X(150), Y(168), 2);
   mug(X(206), Y(168), '#efe4cc');
   fRR(X(296), Y(164), 34, 5, 1.5, '#efe4cc');
@@ -1886,7 +2031,7 @@ function roomC(t) {
 function roomB(t) {
   const r = ROOMS.B, X = dx => r.x + dx, Y = dy => r.y + dy;
   roomShell(r);
-  windowPanes(X(18), Y(22), 150, 96, t, { cols: 2, curtainCol: '#7e93a8', curtain: true });
+  windowPanes(X(14), Y(14), 156, 122, t, { cols: 4, rows: 1, curtain: false, sill: false });
   wallSign(X(186), Y(14), 176, 62, '휴게실', 'TAKE A BREAK', '#5d8a8a');
   wallClockFace(X(384), Y(52), 13); regClock(X(384), Y(52), 13);
   // tea station shelf
@@ -2867,6 +3012,7 @@ function renderRoom(k, q) {
 function buildRoomCaches(q) {
   cacheQ = q;
   LIVE.clocks.length = 0;
+  LIVE.windows.length = 0;
   LIVE.arcade = null;
   _gc.clear();
   for (const k of ROOM_ORDER) roomCache[k] = renderRoom(k, q);
@@ -2875,6 +3021,7 @@ function buildRoomCaches(q) {
 function ensureFocusCache(k, q) {
   if (focusCache.key === k && Math.abs(focusCache.q - q) < 0.01 && focusCache.canvas) return;
   LIVE.clocks.length = 0;
+  LIVE.windows.length = 0;
   LIVE.arcade = null;
   _gc.clear();
   const rc = renderRoom(k, q);
@@ -2966,6 +3113,7 @@ function frame(now) {
   // live details on top of the cached art
   for (const c of LIVE.clocks) drawClockHands(c);
   drawArcadeLive(LIVE.arcade, t);
+  for (const w of LIVE.windows) drawWindowLive(w, t);
 
   drawPeople(t);
 
