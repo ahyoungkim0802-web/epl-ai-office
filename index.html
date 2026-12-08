@@ -308,29 +308,63 @@
   .toggleBtn:hover{border-color:var(--gold);color:var(--gold)}
   .toggleBtn.back{background:#26362f;border-color:#3d5a4c;color:#bfe6d1}
 
+  /* ---------- one-click actions ---------- */
+  .quickList{display:flex;flex-direction:column;gap:7px}
+  .quickBtn{
+    appearance:none;display:flex;align-items:center;gap:10px;width:100%;
+    padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left;
+    border:1px solid #343b47;
+    background:linear-gradient(180deg,#1e232c 0%,#171b22 100%);
+    color:#ece4d4;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:-.01em;
+    line-height:1.3;transition:border-color .16s,transform .12s,background .16s,box-shadow .16s;
+  }
+  .quickBtn:hover{
+    border-color:var(--gold);
+    background:linear-gradient(180deg,#262c36 0%,#1b2029 100%);
+    transform:translateY(-1px);
+    box-shadow:0 10px 22px -18px #000;
+  }
+  .quickBtn:active{transform:translateY(0)}
+  .quickBtn .qi{
+    width:26px;height:26px;flex:none;display:grid;place-items:center;font-size:14px;
+    border-radius:7px;background:rgba(232,201,142,.09);border:1px solid rgba(232,201,142,.18);
+  }
+  .quickBtn .qt{flex:1;min-width:0}
+  .quickBtn .qa{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8b857a;flex:none}
+  .quickBtn.gift{border-color:rgba(232,201,142,.42);background:linear-gradient(180deg,#2c2518 0%,#1f1a12 100%)}
+  .quickBtn.gift .qi{background:rgba(232,201,142,.16)}
+  .quickBtn.gift .qa{color:var(--gold)}
+
   /* ---------- command → claude ---------- */
+  .askRow{display:flex;gap:6px;align-items:stretch}
   #pCmd{
-    display:block;width:100%;height:50px;resize:none;
+    flex:1;min-width:0;height:40px;
     background:#0a0c10;border:1px solid #2b313c;border-radius:8px;
-    padding:8px 10px;color:#e9e2d3;font:inherit;font-size:11.5px;line-height:1.5;
+    padding:0 10px;color:#e9e2d3;font:inherit;font-size:11.5px;
     letter-spacing:-.01em;transition:border-color .16s,box-shadow .16s;
   }
   #pCmd::placeholder{color:#5e5b55}
   #pCmd:focus{outline:none;border-color:#5a6478;box-shadow:0 0 0 2px rgba(232,201,142,.10)}
-  #pCmd::-webkit-scrollbar{width:5px}
-  #pCmd::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
-  .runBtn{
-    display:flex;align-items:center;justify-content:center;gap:7px;
-    width:100%;margin-top:7px;padding:10px;border-radius:8px;cursor:pointer;
-    font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
-    border:1px solid #7a6136;
-    background:linear-gradient(180deg,#f2ddb4 0%,#e3c088 100%);
-    color:#1a1c21;transition:filter .16s,transform .1s;
-    box-shadow:0 1px 0 rgba(255,255,255,.55) inset, 0 8px 18px -14px #000;
+  .askBtn{
+    flex:none;padding:0 13px;border-radius:8px;cursor:pointer;
+    border:1px solid #7a6136;background:linear-gradient(180deg,#f2ddb4 0%,#e3c088 100%);
+    color:#1a1c21;font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
+    box-shadow:0 1px 0 rgba(255,255,255,.55) inset;
   }
-  .runBtn:hover{filter:brightness(1.05)}
-  .runBtn:active{transform:translateY(1px)}
-  .runBtn .arw{font-size:10px;opacity:.55}
+  .askBtn:hover{filter:brightness(1.05)}
+  .askBtn:active{transform:translateY(1px)}
+
+  /* ---------- prompt details ---------- */
+  .promptDetails{margin:4px 0 12px;border-top:1px solid #242933;padding-top:10px}
+  .promptDetails summary{
+    cursor:pointer;list-style:none;font-family:'IBM Plex Mono',monospace;
+    font-size:8.5px;letter-spacing:.16em;color:#6f6b64;text-transform:uppercase;
+  }
+  .promptDetails summary::-webkit-details-marker{display:none}
+  .promptDetails summary::before{content:'＋';margin-right:5px;color:#8b857a;font-family:inherit}
+  .promptDetails[open] summary::before{content:'－'}
+  .promptDetails summary:hover{color:#a8a29a}
+  .promptDetails[open] summary{margin-bottom:7px}
   .toast{
     position:absolute;left:50%;bottom:74px;z-index:8;
     transform:translate(-50%,10px);opacity:0;pointer-events:none;
@@ -504,13 +538,13 @@
       <div class="scene" id="scene">
         <canvas id="sceneCanvas" width="1440" height="900" aria-label="EPL AI 오피스"></canvas>
         <div class="overlay" id="overlay"></div>
-        <div class="hint">캐릭터를 클릭하면 클로드 실행 · 프롬프트 · 링크가 열립니다</div>
+        <div class="hint">캐릭터를 누르면 바로 실행 버튼 3개가 열립니다</div>
       </div>
       <div class="sceneFoot">
         <span class="live"><i></i>LIVE</span>
         <span id="footStat">WORKING 7 · RESTING 1</span>
         <span class="sp"></span>
-        <span>EPL · <b>PIXEL OFFICE</b> v2.2</span>
+        <span>EPL · <b>PIXEL OFFICE</b> v3.0</span>
       </div>
     </section>
 
@@ -527,7 +561,7 @@
         </div>
       </div>
       <ul class="staff" id="staffList"></ul>
-      <div class="sideNote">동료를 누르면 <b>하는 일 · 프롬프트 · 링크</b>가 열립니다.<br>아래 버튼으로 휴게실에 보내고 데려올 수 있어요.<br><button class="resetLink" id="resetBtn">기본값 초기화</button></div>
+      <div class="sideNote">동료를 누르면 <b>바로 실행 버튼 3개</b>가 열립니다.<br>한 줄만 적으면 그 동료의 역할에 맞춰 클로드가 바로 시작해요.<br><button class="resetLink" id="resetBtn">기본값 초기화</button></div>
 
       <div class="drawer" id="drawer" aria-hidden="true">
         <div class="dTop">
@@ -545,26 +579,28 @@
         </div>
         <div class="dBody">
           <div class="sect">
-            <span class="lbl">지금 하는 일</span>
-            <p id="pDo"></p>
+            <span class="lbl">눌러서 바로 실행 · 클로드가 열립니다</span>
+            <div class="quickList" id="pActions"></div>
           </div>
           <div class="sect">
-            <span class="lbl">클로드로 시키기</span>
-            <textarea id="pCmd" rows="2" aria-label="클로드로 보낼 명령어"></textarea>
-            <button class="runBtn" id="runBtn" aria-label="클로드로 바로 실행">클로드로 바로 실행 <span class="arw">↗</span></button>
+            <span class="lbl">직접 한 줄로 시키기</span>
+            <div class="askRow">
+              <input id="pCmd" type="text" aria-label="클로드로 보낼 한 줄 지시" />
+              <button class="askBtn" id="runBtn" aria-label="클로드로 바로 실행">실행 ↗</button>
+            </div>
           </div>
-          <div class="sect">
-            <span class="lbl">실전 프롬프트 · 복사해서 쓰세요</span>
+          <div class="sect" id="linkSect">
+            <span class="lbl">바로 열기</span>
+            <div class="linkStack" id="pLinks"></div>
+          </div>
+          <details class="promptDetails">
+            <summary>실전 프롬프트 원본 보기</summary>
             <div class="promptWrap">
               <div class="promptBox"><pre id="pPrompt"></pre></div>
               <span class="promptFade"></span>
             </div>
             <button class="copyBtn" id="copyBtn">프롬프트 복사</button>
-          </div>
-          <div class="sect" id="linkSect">
-            <span class="lbl">바로 열기 · 원스톱</span>
-            <div class="linkStack" id="pLinks"></div>
-          </div>
+          </details>
         </div>
         <div class="dFoot">
           <button class="toggleBtn" id="pToggle">휴게실로 보내기</button>
@@ -581,7 +617,7 @@
     <span class="sp"></span>
     <span>동백 · 백현</span>
     <span class="sep">/</span>
-    <span><b>PIXEL OFFICE v2.2</b></span>
+    <span><b>PIXEL OFFICE v3.0</b></span>
   </footer>
 </div>
 
@@ -2287,6 +2323,65 @@ const CHARS = [
   }
 ];
 /* =========================================================
+   ONE-CLICK ACTIONS — 동료별 상황 버튼 3개
+   버튼 하나로 클로드에 역할·조건이 세팅된 프롬프트가 바로 열립니다.
+   ========================================================= */
+const ACTIONS = {
+  arin: [
+    { icon: '📚', label: 'Stage별 8주 리딩 커리큘럼', prompt: `EPL 원서 수업 8주 리딩 커리큘럼을 설계해 줘.\n\n[조건]\n- 대상: Stage 0 ~ Level 5 (유치부~중등)\n- 산출물: 단계별 필독서 12권 + 8주 Reading Fieldnotes(질문 3 · 어휘 5 · 토론 1)\n- 원칙: 정답을 묻지 않고 사유를 묻는 인문학적 질문\n- 형식: 표 (단계 | 도서 | 렉사일 | 핵심질문 | 어휘 | 토론주제)\n\n먼저 Stage 3의 1주차 예시만 완성해서 보여줘. 내가 승인하면 전체 단계로 확장해 줘.` },
+    { icon: '🗓', label: '겨울방학 4주 특강 설계', prompt: `EPL 겨울방학 4주 원서 특강을 설계해 줘.\n\n[조건] 주 2회 90분 · 초등 3~6학년 2개 반\n[산출물] 주차별 표 (목표 | 도서 | 활동 | 과제 | 집에서 할 일) + 마지막 주 발표 활동\n[원칙] 읽기만 하지 말고 말하기·쓰기로 남기는 수업\n\n마지막에 학부모님께 보낼 3줄 안내문도 써 줘.` },
+    { icon: '💬', label: '토론 질문 카드 24개', prompt: `EPL 원서 수업에 쓸 토론 질문 카드 24개를 만들어 줘.\n\n[대상] Stage 4 ~ Level 5\n[형식] 카드 1장 = 질문 1개 + 이어 묻는 질문 1개 + 예상 답변 방향\n[원칙] 줄거리 확인 질문 금지. 인물의 선택·이유·가치를 묻는 질문만.\n[주제] (책 제목이나 주제를 적어 주세요)` }
+  ],
+  junho: [
+    { icon: '📝', label: '원서 지문 5지선다 8문항', prompt: `아래 원서 지문으로 EPL 스타일 5지선다 문항 8개를 만들어 줘.\n\n[출제] 주제 1 · 세부정보 2 · 추론 2 · 어휘 2 · 구문 1\n[오답] 실제 학생이 헷갈리는 유형으로 (부분 일치 / 과장 / 반대)\n[형식] 문항 번호 옆 난이도(●○○), 정답표, 한국어 해설 2줄\n\n[지문]\n( 여기에 지문을 붙여넣기 )` },
+    { icon: '✍️', label: '서술형 3문항 + 채점기준', prompt: `아래 지문으로 서술형 3문항과 채점 기준을 만들어 줘.\n\n[조건] 근거 문장 인용 필수 · 답안 2~3문장\n[채점] 3점 척도 (내용 | 근거 | 표현) + 감점 기준\n[형식] 문항 · 예시 답안 · 채점표\n\n[지문]\n( 여기에 지문을 붙여넣기 )` },
+    { icon: '📑', label: '단원 어휘 시트 만들기', prompt: `아래 원서 단원의 어휘 시트를 만들어 줘.\n\n[구성] 핵심 어휘 15개 · 뜻 · 지문 속 문장 · 동의어/반의어 · 학생용 빈칸 문제\n[수준] EPL Stage 3~4\n[형식] 표 + 마지막에 10문항 확인 퀴즈\n\n[지문]\n( 여기에 지문을 붙여넣기 )` }
+  ],
+  seoyeon: [
+    { icon: '🔍', label: '오답 유형 분석 + 유사문제', prompt: `EPL 중등부 오답 클리닉 자료를 만들어 줘.\n\n[입력] 학생별 틀린 문항 (아래에 붙여넣기)\n[1] 오답 유형 분류: 개념 미숙 / 해석 오류 / 어휘 부족 / 시간 부족\n[2] 같은 개념의 유사 문제 3개 (난이도 상승 순)\n[3] 학부모님께 보낼 한 줄 요약 (점수 대신 다음 행동)\n\n[틀린 문항]\n( 여기에 붙여넣기 )` },
+    { icon: '⏱', label: '2시간 클리닉 진행표', prompt: `EPL 2시간 오답 클리닉 진행표를 만들어 줘.\n\n[구성] 0~30분 개념 정리 · 30~90분 유사문제 · 90~120분 재확인\n[조건] 시간대별로 강사가 말할 멘트와 학생 활동, 준비물 체크리스트 포함\n[대상] (학년과 단원을 적어 주세요)` },
+    { icon: '📊', label: '반배치고사 40문항', prompt: `EPL 2027 예비중1 반배치고사 40문항을 만들어 줘.\n\n[구성] 50분 · 어휘 10 · 문법 12 · 독해 14 · 서술 4\n[형식] 난이도(●○○) 표시, 정답표, 채점 기준, 반 편성 컷(A 85↑ / B 70↑ / C 55↑ / 기초반)\n[기준] 문법은 Grammar Inside 수준, 독해는 원서 지문 수준` }
+  ],
+  jimin: [
+    { icon: '📄', label: '성취테스트 학부모 리포트', prompt: `성취테스트 결과로 학부모 리포트를 완성해 줘.\n\n[입력] 학생 이름 / 영역별 점수 / 수업 태도 키워드 3개 (아래에 붙여넣기)\n[출력] 한 줄 총평(성장 서사) · 잘한 점 2가지 · 다음 4주 액션 2가지 · 정중한 마무리 1문장\n[금지] 점수 나열, "노력하겠습니다" 같은 상투어, 과장된 칭찬\n\n[데이터]\n( 여기에 붙여넣기 )` },
+    { icon: '🌱', label: '다음 4주 액션 플랜', prompt: `학생 1명의 다음 4주 학습 액션 플랜을 만들어 줘.\n\n[입력] 최근 점수 · 태도 키워드\n[출력] 주차별 목표 1개 + 집에서 10분 루틴 + 학부모가 확인할 체크포인트\n[원칙] 아이가 혼자 할 수 있는 양으로. 부모가 대신 해주는 숙제 금지.\n\n[학생 정보]\n( 여기에 붙여넣기 )` },
+    { icon: '🏅', label: '우수 학생 카드 문구', prompt: `이번 달 EPL 우수 학생 카드 문구를 만들어 줘.\n\n[형식] 이름 · 한 줄 칭찬(구체적 근거) · 다음 달 기대 한 문장\n[원칙] 결과가 아니라 과정을 칭찬, 다른 아이와 비교 금지\n\n[학생 목록]\n( 여기에 붙여넣기 )` }
+  ],
+  hayun: [
+    { icon: '💬', label: '결석·보강 안내문 쓰기', prompt: `EPL 학부모님께 보낼 결석·보강 안내 카톡을 써 줘.\n\n[EPL 기준] 보강은 결석 후 2주 내 1회 · 당일 취소는 보강 불가 · 보강 일정은 문자로 확정\n[톤] 결론을 첫 문장에. 정중하되 애매한 표현 금지. 5줄 이내, 이모지 없이.\n\n[받은 문자]\n( 여기에 붙여넣기 )` },
+    { icon: '💰', label: '교습비 안내문 쓰기', prompt: `EPL 학부모님께 보낼 1월 교습비 안내문을 써 줘.\n\n[2027년 1월 교습비]\n- 1관(동백): 주 3회 28만 원 / 주 5회 36만 원\n- 2관(백현): 주 3회 26.9만 원 / 주 5회 32만 원\n[형식] 제목 1줄 · 납부 내용 3줄 · 납부 기한 · 문의 안내\n[톤] 정중하고 명확하게. 6줄 이내, 이모지 없이.` },
+    { icon: '📞', label: '신규 상담 답장 쓰기', prompt: `EPL 신규 상담 문의에 답장할 카톡을 써 줘.\n\n[담을 것] EPL 수업 방식 한 줄 · 레벨 테스트 안내 · 상담 가능 시간 2개\n[톤] 결론 먼저, 5줄 이내, 상담을 강요하지 않기\n\n[받은 문의]\n( 여기에 붙여넣기 )` }
+  ],
+  minjae: [
+    { icon: '🚨', label: '이번 주 위험군 10명 뽑기', prompt: `동백·백현 두 캠퍼스의 이번 주 학습 위험군을 뽑아 줘.\n\n[기준] 진도 70% 미만 또는 숙제 2회 연속 미제출\n[출력] 이름 · 캠퍼스 · 반 · 사유 · 먼저 할 조치 1가지\n\n[EPL OS 주간 데이터]\n( 여기에 붙여넣기 )` },
+    { icon: '📈', label: '캠퍼스별 숙제 제출률 비교', prompt: `동백·백현 캠퍼스 반별 숙제 제출률을 비교해 줘.\n\n[출력] 표(캠퍼스 | 반 | 제출률 | 지난주 대비) + 눈에 띄는 변화 3가지 + 다음 주 조치\n\n[데이터]\n( 여기에 붙여넣기 )` },
+    { icon: '☎️', label: '학부모 연락 리스트 만들기', prompt: `학부모 연락이 필요한 학생 3명과 한 줄 사유를 정리해 줘.\n\n[기준] 성적 하락 · 숙제 미제출 · 태도 변화\n[형식] 이름 · 캠퍼스 · 연락 사유 한 줄 · 첫 문장에 쓸 말\n\n[데이터]\n( 여기에 붙여넣기 )` }
+  ],
+  taeo: [
+    { icon: '🎬', label: '30초 릴스 대본 쓰기', prompt: `@ahyoung.notes 30초 텔레프롬프터 릴스 대본을 써 줘.\n\n[포맷] 0~3초 훅(인사 없이 문제 제기) / 3~24초 본문 3컷(자막 8자 이내 + 30자 내외 멘트) / 24~30초 CTA(무료 자료)\n[스타일] 담백한 '~요'체, 고정 컷, 표정 변화 최소\n[금지] "여러분", 과한 감탄, 영어 남용, AI 티 나는 수사\n[주제] (여기에 주제 입력)` },
+    { icon: '🪝', label: '첫 3초 훅 3안 뽑기', prompt: `@ahyoung.notes 릴스 첫 3초 훅 3안을 써 줘.\n\n[조건] 인사말 없이 바로 문제 제기 · 15자 이내 · 서로 다른 각도(질문형 / 수치형 / 반전형)\n[주제] (여기에 주제 입력)` },
+    { icon: '📅', label: '4주 릴스 캘린더', prompt: `@ahyoung.notes 4주 릴스 캘린더를 짜 줘.\n\n[조건] 주 3편 · 주제 · 훅 한 줄 · 촬영 소재 · 올릴 요일\n[원칙] 홍보 3 : 정보 7 비율, 같은 소재 반복 금지\n[대상] 원장·학부모` }
+  ],
+  kloy: [
+    { icon: '🏫', label: '용인 경쟁학원 3곳 비교', prompt: `용인 기흥·수지 지역 경쟁 영어학원 3곳을 비교 조사해 줘.\n\n[범위] 최근 3개월\n[항목] 프로그램 · 수업 시간 · 가격 · 모집 문구 · 눈에 띄는 점\n[원칙] 출처 링크 필수, 확인 안 되면 "추정"으로 표시` },
+    { icon: '📜', label: '교육청·입시 정책 3건', prompt: `최근 교육청·입시 정책 변화 3건을 정리해 줘.\n\n[범위] 최근 4주, 경기 용인·성남 / 초·중등 영어\n[형식] 발표일 · 시행일 · EPL에 미치는 영향 1줄\n[원칙] 출처 링크 필수, 추측은 "추정"으로 표시` },
+    { icon: '🔎', label: '학부모 검색 키워드 20개', prompt: `학부모가 학원을 고를 때 검색하는 키워드를 조사해 줘.\n\n[범위] 용인·성남 초·중등 영어학원, 최근 3개월\n[출력] 키워드 20개를 검색량 큰 순서로, 각 키워드에 맞는 콘텐츠 제목 1개씩\n[원칙] 추측과 확인된 것을 구분` }
+  ]
+};
+
+function charActions(c) {
+  if (ACTIONS[c.id]) return ACTIONS[c.id];
+  return [
+    { icon: '⚡', label: c.tag + ' 업무 바로 시키기', prompt: c.prompt },
+    { icon: '💬', label: '이번 주 할 일 정리', prompt: c.prompt + '\n\n[요청] 이번 주에 할 일 3가지를 정해 줘.' },
+    { icon: '📝', label: '학부모님께 보낼 요약', prompt: c.prompt + '\n\n[요청] 학부모님께 보낼 3줄 요약을 써 줘.' }
+  ];
+}
+function actionUrl(a) {
+  return a.url || ('https://claude.ai/new?q=' + encodeURIComponent(a.prompt));
+}
+
+/* =========================================================
    CHARACTERS — chibi design-space drawing
    local origin = feet centre, negative y = up, total ~106 units
    ========================================================= */
@@ -3353,11 +3448,23 @@ function select(id) {
   document.getElementById('pName').textContent = c.name;
   document.getElementById('pRole').textContent = c.tag;
   document.getElementById('pRoom').textContent = ROOMS[p.room].name;
-  document.getElementById('pDo').textContent = doLine(c, p);
   document.getElementById('pPrompt').textContent = c.prompt;
   const cmd = document.getElementById('pCmd');
   cmd.placeholder = CMD_EX[c.id] || ('예: ' + c.tag + ' 업무 도와줘');
   cmd.value = cmdDraft[c.id] || '';
+  const qbox = document.getElementById('pActions');
+  qbox.innerHTML = '';
+  charActions(c).forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quickBtn' + (a.url ? ' gift' : '');
+    b.innerHTML = `<span class="qi">${a.icon}</span><span class="qt">${a.label}</span><span class="qa">↗</span>`;
+    b.addEventListener('click', () => {
+      window.open(actionUrl(a), '_blank', 'noopener');
+      beep(980, 0.05);
+    });
+    qbox.appendChild(b);
+  });
   const linkSect = document.getElementById('linkSect');
   const box = document.getElementById('pLinks');
   const links = c.links || [];
@@ -3390,7 +3497,6 @@ function updateStatusUI() {
   stat.className = 'pStat ' + (resting ? 'off' : 'on');
   stat.querySelector('span').textContent = p.moving ? '이동 중' : (resting ? '휴식 중' : '작업 중');
   document.getElementById('pRoom').textContent = ROOMS[p.room].name;
-  document.getElementById('pDo').textContent = doLine(c, p);
   const tg = document.getElementById('pToggle');
   tg.textContent = resting ? '업무 복귀' : '휴게실로 보내기';
   tg.classList.toggle('back', resting);
@@ -3585,19 +3691,18 @@ const cmdDraft = {};
 const pCmd = document.getElementById('pCmd');
 pCmd.addEventListener('input', () => { if (state.selected) cmdDraft[state.selected] = pCmd.value; });
 pCmd.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('runBtn').click(); }
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('runBtn').click(); }
 });
 
 function runWithClaude() {
   if (!state.selected) return;
   const c = CMAP[state.selected];
   const cmd = pCmd.value.trim();
-  const combined = cmd ? c.prompt + '\n\n[원장님 요청]\n' + cmd : c.prompt;
+  if (!cmd) { pCmd.focus(); toast('한 줄만 적어 주세요'); return; }
+  const combined = c.prompt + '\n\n[원장님 요청]\n' + cmd;
   const url = 'https://claude.ai/new?q=' + encodeURIComponent(combined);
   window.open(url, '_blank', 'noopener');
-  copyText(combined).then(ok => toast(ok
-    ? '클로드 새 창으로 넘겼어요 (클립보드에도 복사됨)'
-    : '클로드 새 창으로 넘겼어요'));
+  toast('클로드 새 창에서 바로 시작했어요');
   beep(980, 0.05);
 }
 document.getElementById('runBtn').addEventListener('click', runWithClaude);

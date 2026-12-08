@@ -310,27 +310,13 @@
 
   /* ---------- command → claude ---------- */
   #pCmd{
-    display:block;width:100%;height:50px;resize:none;
+    flex:1;min-width:0;height:40px;
     background:#0a0c10;border:1px solid #2b313c;border-radius:8px;
-    padding:8px 10px;color:#e9e2d3;font:inherit;font-size:11.5px;line-height:1.5;
+    padding:0 10px;color:#e9e2d3;font:inherit;font-size:11.5px;
     letter-spacing:-.01em;transition:border-color .16s,box-shadow .16s;
   }
   #pCmd::placeholder{color:#5e5b55}
   #pCmd:focus{outline:none;border-color:#5a6478;box-shadow:0 0 0 2px rgba(232,201,142,.10)}
-  #pCmd::-webkit-scrollbar{width:5px}
-  #pCmd::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
-  .runBtn{
-    display:flex;align-items:center;justify-content:center;gap:7px;
-    width:100%;margin-top:7px;padding:10px;border-radius:8px;cursor:pointer;
-    font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
-    border:1px solid #7a6136;
-    background:linear-gradient(180deg,#f2ddb4 0%,#e3c088 100%);
-    color:#1a1c21;transition:filter .16s,transform .1s;
-    box-shadow:0 1px 0 rgba(255,255,255,.55) inset, 0 8px 18px -14px #000;
-  }
-  .runBtn:hover{filter:brightness(1.05)}
-  .runBtn:active{transform:translateY(1px)}
-  .runBtn .arw{font-size:10px;opacity:.55}
   .toast{
     position:absolute;left:50%;bottom:74px;z-index:8;
     transform:translate(-50%,10px);opacity:0;pointer-events:none;
@@ -491,8 +477,44 @@
   }
 
   /* ---------- drawer promo ---------- */
-  .sect.ctaBar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-3px 0 14px}
+  .sect.ctaBar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 6px}
   .sect.ctaBar .cta{font-size:10.5px;padding:8px 6px;border-radius:8px;white-space:normal;line-height:1.4}
+
+  /* ---------- one-click actions ---------- */
+  .quickList{display:flex;flex-direction:column;gap:7px}
+  .quickBtn{
+    appearance:none;display:flex;align-items:center;gap:10px;width:100%;
+    padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left;
+    border:1px solid #343b47;
+    background:linear-gradient(180deg,#1e232c 0%,#171b22 100%);
+    color:#ece4d4;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:-.01em;
+    line-height:1.3;transition:border-color .16s,transform .12s,background .16s,box-shadow .16s;
+  }
+  .quickBtn:hover{
+    border-color:var(--gold);
+    background:linear-gradient(180deg,#262c36 0%,#1b2029 100%);
+    transform:translateY(-1px);
+    box-shadow:0 10px 22px -18px #000;
+  }
+  .quickBtn:active{transform:translateY(0)}
+  .quickBtn .qi{
+    width:26px;height:26px;flex:none;display:grid;place-items:center;font-size:14px;
+    border-radius:7px;background:rgba(232,201,142,.09);border:1px solid rgba(232,201,142,.18);
+  }
+  .quickBtn .qt{flex:1;min-width:0}
+  .quickBtn .qa{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8b857a;flex:none}
+  .quickBtn.gift{border-color:rgba(232,201,142,.42);background:linear-gradient(180deg,#2c2518 0%,#1f1a12 100%)}
+  .quickBtn.gift .qi{background:rgba(232,201,142,.16)}
+  .quickBtn.gift .qa{color:var(--gold)}
+  .askRow{display:flex;gap:6px;align-items:stretch}
+  .askBtn{
+    flex:none;padding:0 13px;border-radius:8px;cursor:pointer;
+    border:1px solid #7a6136;background:linear-gradient(180deg,#f2ddb4 0%,#e3c088 100%);
+    color:#1a1c21;font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
+    box-shadow:0 1px 0 rgba(255,255,255,.55) inset;
+  }
+  .askBtn:hover{filter:brightness(1.05)}
+  .askBtn:active{transform:translateY(1px)}
 
   /* footer */
   .pageFoot{
@@ -539,17 +561,13 @@
       <button role="tab" data-room="D" aria-selected="false">플레이룸</button>
     </nav>
 
-    <div class="controls">
-      <button class="ctl" id="speedBtn" title="배속">1x</button>
-      <button class="ctl" id="sfxBtn" title="효과음">SFX OFF</button>
-    </div>
   </header>
 
   <section class="banner" aria-label="체험판 안내와 도구 링크">
     <div class="bnLeft">
       <span class="bnBadge">FREE DEMO</span>
       <p class="bnTitle">14년 차 영어학원 원장의 <b>AI 오피스 체험판</b></p>
-      <p class="bnSub">아래 8명의 AI 동료를 클릭하면 학원 운영에 실제로 쓰는 프롬프트가 열립니다. 복사해서 그대로 쓰세요. 동료를 눌러 이름·하는 일·프롬프트를 내 학원에 맞게 고칠 수도 있습니다.</p>
+      <p class="bnSub">아래 8명의 AI 동료를 클릭하면, 그 동료가 바로 해줄 수 있는 일 <b>3가지</b>가 뜹니다. 버튼 한 번이면 클로드가 새 창에서 바로 시작합니다. 복사할 것도, 입력할 것도 없습니다.</p>
     </div>
     <div class="bnCtas">
       <a class="cta primary" href="https://is.gd/epl_naesin" target="_blank" rel="noopener">🎁 내신 변형문제 빌더 · 1세트 무료 체험하기</a>
@@ -562,7 +580,7 @@
       <div class="scene" id="scene">
         <canvas id="sceneCanvas" width="1440" height="900" aria-label="AI 오피스 체험판"></canvas>
         <div class="overlay" id="overlay"></div>
-        <div class="hint">캐릭터를 클릭하면 클로드 실행 · 프롬프트 · 링크가 열립니다</div>
+        <div class="hint">캐릭터를 누르면 바로 실행 버튼 3개가 열립니다</div>
       </div>
       <div class="sceneFoot">
         <span class="live"><i></i>LIVE</span>
@@ -581,16 +599,14 @@
             <span class="on"><i></i>작업 중</span>
             <span class="off"><i></i>휴식 중</span>
           </div>
-          <button class="addBtn" id="addBtn" title="새 동료 추가">+ 추가</button>
         </div>
       </div>
       <ul class="staff" id="staffList"></ul>
-      <div class="sideNote">동료를 누르면 <b>하는 일 · 프롬프트 · 링크</b>가 열립니다.<br>상단 <b>+ 추가</b>·패널의 <b>수정</b>으로 내 학원에 맞게 바꿀 수 있어요.<br><button class="resetLink" id="resetBtn">기본값 초기화</button></div>
+      <div class="sideNote">동료를 누르면 <b>바로 실행 버튼 3개</b>가 열립니다.<br>글자를 읽을 필요 없이, 하고 싶은 일만 누르세요.</div>
 
       <div class="drawer" id="drawer" aria-hidden="true">
         <div class="dTop">
           <button class="close" id="closeDrawer" aria-label="닫기">✕</button>
-          <button class="editBtn" id="editBtn" title="이 동료 정보 고치기">수정</button>
           <div class="who">
             <canvas id="bigPortrait" width="128" height="152"></canvas>
             <div>
@@ -603,33 +619,20 @@
         </div>
         <div class="dBody">
           <div class="sect">
-            <span class="lbl">지금 하는 일</span>
-            <p id="pDo"></p>
+            <span class="lbl">눌러서 바로 실행 · 클로드가 열립니다</span>
+            <div class="quickList" id="pActions"></div>
           </div>
           <div class="sect">
-            <span class="lbl">클로드로 시키기</span>
-            <textarea id="pCmd" rows="2" aria-label="클로드로 보낼 명령어"></textarea>
-            <button class="runBtn" id="runBtn" aria-label="클로드로 바로 실행">클로드로 바로 실행 <span class="arw">↗</span></button>
+            <span class="lbl">직접 한 줄로 시키기</span>
+            <div class="askRow">
+              <input id="pCmd" type="text" aria-label="클로드로 보낼 한 줄 지시" />
+              <button class="askBtn" id="runBtn" aria-label="클로드로 바로 실행">실행 ↗</button>
+            </div>
           </div>
           <div class="sect ctaBar">
             <a class="cta primary" href="https://is.gd/epl_naesin" target="_blank" rel="noopener">🎁 내신빌더 1세트 무료</a>
             <a class="cta" href="https://litt.ly/eplenglish" target="_blank" rel="noopener">🔥 전체 도구 보기</a>
           </div>
-          <div class="sect">
-            <span class="lbl">실전 프롬프트 · 복사해서 쓰세요</span>
-            <div class="promptWrap">
-              <div class="promptBox"><pre id="pPrompt"></pre></div>
-              <span class="promptFade"></span>
-            </div>
-            <button class="copyBtn" id="copyBtn">프롬프트 복사</button>
-          </div>
-          <div class="sect" id="linkSect">
-            <span class="lbl">바로 열기 · 원스톱</span>
-            <div class="linkStack" id="pLinks"></div>
-          </div>
-        </div>
-        <div class="dFoot">
-          <button class="toggleBtn" id="pToggle">휴게실로 보내기</button>
         </div>
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
       </div>
@@ -645,48 +648,6 @@
     <span class="sep">/</span>
     <span><b>PIXEL OFFICE</b></span>
   </footer>
-</div>
-
-<div class="modal" id="editor" aria-hidden="true">
-  <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="edTitle">
-    <div class="edHead">
-      <button class="close" id="edClose" aria-label="닫기">✕</button>
-      <h3 id="edTitle">동료 수정</h3>
-      <p id="edSub">고친 내용은 바로 저장되고, 새로고침해도 유지됩니다.</p>
-    </div>
-    <div class="edBody">
-      <div class="fRow2">
-        <label class="f"><span>이름</span><input id="edName" maxlength="12" placeholder="예: 하윤" /></label>
-        <label class="f"><span>역할</span><input id="edTag" maxlength="20" placeholder="예: 학부모 CS AI" /></label>
-      </div>
-      <label class="f"><span>배치할 방</span>
-        <select id="edRoom">
-          <option value="A">수업·교재실</option>
-          <option value="C">리포트·상담실</option>
-          <option value="B">휴게실</option>
-          <option value="D">플레이룸</option>
-        </select>
-      </label>
-      <label class="f"><span>지금 하는 일</span><input id="edDo" maxlength="60" placeholder="예: 12월 교습비 안내문 작성" /></label>
-      <label class="f"><span>실전 프롬프트</span><textarea id="edPrompt" rows="5" placeholder="클로드로 넘길 프롬프트"></textarea></label>
-      <div class="f">
-        <span>바로 열기 링크 · 최대 2개</span>
-        <div class="linkRow"><input id="edL1" maxlength="16" placeholder="이름" /><input id="edU1" placeholder="https://" /></div>
-        <div class="linkRow"><input id="edL2" maxlength="16" placeholder="이름" /><input id="edU2" placeholder="https://" /></div>
-      </div>
-      <div class="f">
-        <span>헤어 · 옷 색상</span>
-        <div class="swRow"><em>헤어</em><div class="swatches" id="swHair"></div></div>
-        <div class="swRow"><em>옷</em><div class="swatches" id="swSuit"></div></div>
-      </div>
-    </div>
-    <div class="edFoot">
-      <button class="delBtn" id="edDelete" hidden>삭제</button>
-      <span class="sp"></span>
-      <button class="ghostBtn" id="edCancel">취소</button>
-      <button class="runBtn saveBtn" id="edSave">저장</button>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -2349,6 +2310,65 @@ const CHARS = [
   }
 ];
 /* =========================================================
+   ONE-CLICK ACTIONS — 동료별 상황 버튼 3개
+   버튼 하나로 클로드에 역할·조건이 세팅된 프롬프트가 바로 열립니다.
+   ========================================================= */
+const ACTIONS = {
+  arin: [
+    { icon: '📚', label: '레벨별 8주 리딩 커리큘럼', prompt: `우리 원서 수업 8주 리딩 커리큘럼을 설계해 줘.\n\n[조건]\n- 대상: 초등 저학년 ~ 중등, 레벨 6단계\n- 산출물: 레벨별 필독서 12권 + 8주 Reading Fieldnotes(질문 3 · 어휘 5 · 토론 1)\n- 원칙: 정답을 묻지 않고 사유를 묻는 인문학적 질문\n- 형식: 표 (레벨 | 도서 | 렉사일 | 핵심질문 | 어휘 | 토론주제)\n\n먼저 중간 레벨 1개의 1주차 예시만 완성해서 보여줘. 내가 승인하면 전체 레벨로 확장해 줘.` },
+    { icon: '🗓', label: '겨울방학 4주 특강 설계', prompt: `겨울방학 4주 원서 특강을 설계해 줘.\n\n[조건] 주 2회 90분 · 초등 3~6학년 2개 반\n[산출물] 주차별 표 (목표 | 도서 | 활동 | 과제 | 집에서 할 일) + 마지막 주 발표 활동\n[원칙] 읽기만 하지 말고 말하기·쓰기로 남기는 수업\n\n마지막에 학부모님께 보낼 3줄 안내문도 써 줘.` },
+    { icon: '💬', label: '토론 질문 카드 24개', prompt: `원서 수업에 쓸 토론 질문 카드 24개를 만들어 줘.\n\n[대상] 초등 고학년 ~ 중등\n[형식] 카드 1장 = 질문 1개 + 이어 묻는 질문 1개 + 예상 답변 방향\n[원칙] 줄거리 확인 질문 금지. 인물의 선택·이유·가치를 묻는 질문만.\n[주제] (책 제목이나 주제를 적어 주세요)` }
+  ],
+  junho: [
+    { icon: '🎁', label: '내신 변형문제 빌더 · 1세트 무료', url: 'https://is.gd/epl_naesin' },
+    { icon: '📝', label: '원서 지문 5지선다 8문항', prompt: `아래 원서 지문으로 5지선다 문항 8개를 만들어 줘.\n\n[출제] 주제 1 · 세부정보 2 · 추론 2 · 어휘 2 · 구문 1\n[오답] 실제 학생이 헷갈리는 유형으로 (부분 일치 / 과장 / 반대)\n[형식] 문항 번호 옆 난이도(●○○), 정답표, 한국어 해설 2줄\n\n[지문]\n( 여기에 지문을 붙여넣기 )` },
+    { icon: '✍️', label: '서술형 3문항 + 채점기준', prompt: `아래 지문으로 서술형 3문항과 채점 기준을 만들어 줘.\n\n[조건] 근거 문장 인용 필수 · 답안 2~3문장\n[채점] 3점 척도 (내용 | 근거 | 표현) + 감점 기준\n[형식] 문항 · 예시 답안 · 채점표\n\n[지문]\n( 여기에 지문을 붙여넣기 )` }
+  ],
+  seoyeon: [
+    { icon: '🔍', label: '오답 유형 분석 + 유사문제', prompt: `중등부 오답 클리닉 자료를 만들어 줘.\n\n[입력] 학생별 틀린 문항 (아래에 붙여넣기)\n[1] 오답 유형 분류: 개념 미숙 / 해석 오류 / 어휘 부족 / 시간 부족\n[2] 같은 개념의 유사 문제 3개 (난이도 상승 순)\n[3] 학부모님께 보낼 한 줄 요약 (점수 대신 다음 행동)\n\n[틀린 문항]\n( 여기에 붙여넣기 )` },
+    { icon: '⏱', label: '2시간 클리닉 진행표', prompt: `2시간 오답 클리닉 진행표를 만들어 줘.\n\n[구성] 0~30분 개념 정리 · 30~90분 유사문제 · 90~120분 재확인\n[조건] 시간대별로 강사가 말할 멘트와 학생 활동, 준비물 체크리스트 포함\n[대상] (학년과 단원을 적어 주세요)` },
+    { icon: '📊', label: '반배치고사 40문항', prompt: `중등부 반배치고사 40문항을 만들어 줘.\n\n[구성] 50분 · 어휘 10 · 문법 12 · 독해 14 · 서술 4\n[형식] 난이도(●○○) 표시, 정답표, 채점 기준, 반 편성 컷(A 85↑ / B 70↑ / C 55↑)\n[기준] 문법은 Grammar Inside 수준, 독해는 원서 지문 수준` }
+  ],
+  jimin: [
+    { icon: '📄', label: '성취테스트 학부모 리포트', prompt: `성취테스트 결과로 학부모 리포트를 완성해 줘.\n\n[입력] 학생 이름 / 영역별 점수 / 수업 태도 키워드 3개 (아래에 붙여넣기)\n[출력] 한 줄 총평(성장 서사) · 잘한 점 2가지 · 다음 4주 액션 2가지 · 정중한 마무리 1문장\n[금지] 점수 나열, "노력하겠습니다" 같은 상투어, 과장된 칭찬\n\n[데이터]\n( 여기에 붙여넣기 )` },
+    { icon: '🌱', label: '다음 4주 액션 플랜', prompt: `학생 1명의 다음 4주 학습 액션 플랜을 만들어 줘.\n\n[입력] 최근 점수 · 태도 키워드\n[출력] 주차별 목표 1개 + 집에서 10분 루틴 + 학부모가 확인할 체크포인트\n[원칙] 아이가 혼자 할 수 있는 양으로. 부모가 대신 해주는 숙제 금지.\n\n[학생 정보]\n( 여기에 붙여넣기 )` },
+    { icon: '🏅', label: '우수 학생 카드 문구', prompt: `이번 달 우수 학생 카드 문구를 만들어 줘.\n\n[형식] 이름 · 한 줄 칭찬(구체적 근거) · 다음 달 기대 한 문장\n[원칙] 결과가 아니라 과정을 칭찬, 다른 아이와 비교 금지\n\n[학생 목록]\n( 여기에 붙여넣기 )` }
+  ],
+  hayun: [
+    { icon: '💬', label: '결석·보강 안내문 쓰기', prompt: `학부모님께 보낼 결석·보강 안내 카톡을 써 줘.\n\n[우리 학원 기준] 보강은 결석 후 2주 내 1회 · 당일 취소는 보강 불가 · 보강 일정은 문자로 확정\n[톤] 결론을 첫 문장에. 정중하되 애매한 표현 금지. 5줄 이내, 이모지 없이.\n\n[받은 문자]\n( 여기에 붙여넣기 )` },
+    { icon: '💰', label: '교습비 안내문 쓰기', prompt: `학부모님께 보낼 교습비 안내문을 써 줘.\n\n[형식] 제목 1줄 · 변경/납부 내용 3줄 · 납부 기한 · 문의 안내\n[톤] 정중하고 명확하게. 6줄 이내, 이모지 없이.\n\n[반별 금액과 기간]\n( 여기에 적어 주세요 )` },
+    { icon: '📞', label: '신규 상담 답장 쓰기', prompt: `신규 상담 문의에 답장할 카톡을 써 줘.\n\n[담을 것] 수업 방식 한 줄 · 레벨 테스트 안내 · 상담 가능 시간 2개\n[톤] 결론 먼저, 5줄 이내, 상담을 강요하지 않기\n\n[받은 문의]\n( 여기에 붙여넣기 )` }
+  ],
+  minjae: [
+    { icon: '🚨', label: '이번 주 위험군 10명 뽑기', prompt: `이번 주 학습 위험군을 뽑아 줘.\n\n[기준] 진도 70% 미만 또는 숙제 2회 연속 미제출\n[출력] 이름 · 반 · 사유 · 먼저 할 조치 1가지\n\n[반별 진도율 · 숙제 제출]\n( 여기에 붙여넣기 )` },
+    { icon: '📈', label: '반별 숙제 제출률 비교', prompt: `반별 숙제 제출률을 비교해 줘.\n\n[출력] 표(반 | 제출률 | 지난주 대비) + 눈에 띄는 변화 3가지 + 다음 주 조치\n\n[데이터]\n( 여기에 붙여넣기 )` },
+    { icon: '☎️', label: '학부모 연락 리스트 만들기', prompt: `학부모 연락이 필요한 학생 3명과 한 줄 사유를 정리해 줘.\n\n[기준] 성적 하락 · 숙제 미제출 · 태도 변화\n[형식] 이름 · 연락 사유 한 줄 · 첫 문장에 쓸 말\n\n[데이터]\n( 여기에 붙여넣기 )` }
+  ],
+  taeo: [
+    { icon: '🎬', label: '30초 릴스 대본 쓰기', prompt: `30초 텔레프롬프터 릴스 대본을 써 줘.\n\n[포맷] 0~3초 훅(인사 없이 문제 제기) / 3~24초 본문 3컷(자막 8자 이내 + 30자 내외 멘트) / 24~30초 CTA(무료 자료)\n[스타일] 담백한 '~요'체, 고정 컷, 표정 변화 최소\n[금지] "여러분", 과한 감탄, 영어 남용, AI 티 나는 수사\n[주제] (여기에 주제 입력)` },
+    { icon: '🪝', label: '첫 3초 훅 3안 뽑기', prompt: `같은 주제로 릴스 첫 3초 훅 3안을 써 줘.\n\n[조건] 인사말 없이 바로 문제 제기 · 15자 이내 · 서로 다른 각도(질문형 / 수치형 / 반전형)\n[주제] (여기에 주제 입력)` },
+    { icon: '📅', label: '4주 릴스 캘린더', prompt: `학원 모집·신뢰용 릴스 4주 캘린더를 짜 줘.\n\n[조건] 주 3편 · 주제 · 훅 한 줄 · 촬영 소재 · 올릴 요일\n[원칙] 홍보 3 : 정보 7 비율, 같은 소재 반복 금지\n[우리 학원 강점] (적어 주세요)` }
+  ],
+  kloy: [
+    { icon: '🏫', label: '경쟁학원 3곳 비교', prompt: `우리 지역 경쟁 영어학원 3곳을 비교 조사해 줘.\n\n[범위] 최근 3개월, 우리 동네 반경 3km\n[항목] 프로그램 · 수업 시간 · 가격 · 모집 문구 · 눈에 띄는 점\n[원칙] 출처 링크 필수, 확인 안 되면 "추정"으로 표시\n[지역] (동네 이름을 적어 주세요)` },
+    { icon: '📜', label: '교육청·입시 정책 3건', prompt: `최근 교육청·입시 정책 변화 3건을 정리해 줘.\n\n[범위] 최근 4주, 초·중등 영어\n[형식] 발표일 · 시행일 · 우리 학원에 미치는 영향 1줄\n[원칙] 출처 링크 필수, 추측은 "추정"으로 표시` },
+    { icon: '🔎', label: '학부모 검색 키워드 20개', prompt: `학부모가 학원을 고를 때 검색하는 키워드를 조사해 줘.\n\n[범위] 초·중등 영어학원, 최근 3개월\n[출력] 키워드 20개를 검색량 큰 순서로, 각 키워드에 맞는 콘텐츠 제목 1개씩\n[원칙] 추측과 확인된 것을 구분` }
+  ]
+};
+
+function charActions(c) {
+  if (ACTIONS[c.id]) return ACTIONS[c.id];
+  return [
+    { icon: '⚡', label: c.tag + ' 업무 바로 시키기', prompt: c.prompt },
+    { icon: '💬', label: '이번 주 할 일 정리', prompt: c.prompt + '\n\n[요청] 이번 주에 할 일 3가지를 정해 줘.' },
+    { icon: '📝', label: '학부모님께 보낼 요약', prompt: c.prompt + '\n\n[요청] 학부모님께 보낼 3줄 요약을 써 줘.' }
+  ];
+}
+function actionUrl(a) {
+  return a.url || ('https://claude.ai/new?q=' + encodeURIComponent(a.prompt));
+}
+
+/* =========================================================
    CHARACTERS — chibi design-space drawing
    local origin = feet centre, negative y = up, total ~106 units
    ========================================================= */
@@ -2882,37 +2902,6 @@ function normalizeChar(raw) {
   };
 }
 
-/* 저장된 동료 목록이 있으면 기본 8명을 대체 */
-(function loadStaff() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.chars)) return;
-    const list = data.chars.map(normalizeChar).filter(Boolean);
-    if (!list.length) return;
-    CHARS.length = 0;
-    list.forEach(c => CHARS.push(c));
-  } catch (e) { }
-})();
-
-function saveStaff() {
-  try {
-    const chars = CHARS.map(c => {
-      const p = PMAP[c.id];
-      return {
-        id: c.id, name: c.name, tag: c.tag,
-        room: p ? p.homeRoom : c.room,
-        x: p ? p.homeX : c.x, y: p ? p.homeY : c.y,
-        look: c.look, desc: c.desc, tasks: c.tasks, rest: c.rest,
-        prompt: c.prompt, links: c.links,
-        startRest: !!c.startRest, custom: !!c.custom
-      };
-    });
-    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, chars }));
-  } catch (e) { }
-}
-
 /* 방마다 캐릭터를 놓을 자리 — 앞쪽 빈 바닥부터 차례로 */
 const ROOM_SLOTS = {
   A: [[120, 392], [248, 392], [376, 392], [500, 392], [604, 352], [92, 348], [430, 348], [300, 350]],
@@ -3363,20 +3352,10 @@ function buildStaff() {
         <div class="nm">${c.name}<em>${c.tag}</em></div>
         <div class="rl">${c.desc}</div>
         <div class="st on"><i></i><span>작업 중</span></div>
-      </div>
-      <button class="mini">휴식</button>`;
+      </div>`;
     staffList.appendChild(li);
     paintListPortrait(li.querySelector('canvas'), c.look);
-    li.addEventListener('click', e => {
-      if (e.target.classList.contains('mini')) return;
-      select(c.id);
-    });
-    li.querySelector('.mini').addEventListener('click', e => {
-      e.stopPropagation();
-      const p = PMAP[c.id];
-      if (p.mode === 'rest') sendWork(c.id); else sendRest(c.id);
-      beep(520, 0.04);
-    });
+    li.addEventListener('click', () => select(c.id));
   });
   const cnt = document.getElementById('staffCount');
   if (cnt) cnt.textContent = CHARS.length;
@@ -3415,29 +3394,22 @@ function select(id) {
   document.getElementById('pName').textContent = c.name;
   document.getElementById('pRole').textContent = c.tag;
   document.getElementById('pRoom').textContent = ROOMS[p.room].name;
-  document.getElementById('pDo').textContent = doLine(c, p);
-  document.getElementById('pPrompt').textContent = c.prompt;
   const cmd = document.getElementById('pCmd');
   cmd.placeholder = CMD_EX[c.id] || ('예: ' + c.tag + ' 업무 도와줘');
   cmd.value = cmdDraft[c.id] || '';
-  const linkSect = document.getElementById('linkSect');
-  const box = document.getElementById('pLinks');
-  const links = c.links || [];
+  const box = document.getElementById('pActions');
   box.innerHTML = '';
-  if (links.length) {
-    linkSect.style.display = '';
-    links.forEach((l, i) => {
-      const a = document.createElement('a');
-      a.className = 'linkBtn' + (i ? ' alt' : '');
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.href = l.url;
-      a.innerHTML = `${l.label}<small>↗</small>`;
-      box.appendChild(a);
+  charActions(c).forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quickBtn' + (a.url ? ' gift' : '');
+    b.innerHTML = `<span class="qi">${a.icon}</span><span class="qt">${a.label}</span><span class="qa">↗</span>`;
+    b.addEventListener('click', () => {
+      window.open(actionUrl(a), '_blank', 'noopener');
+      beep(980, 0.05);
     });
-  } else {
-    linkSect.style.display = 'none';
-  }
+    box.appendChild(b);
+  });
   paintBig(c);
   updateStatusUI();
   document.querySelectorAll('.row').forEach(r => r.classList.toggle('sel', r.dataset.id === id));
@@ -3452,10 +3424,6 @@ function updateStatusUI() {
   stat.className = 'pStat ' + (resting ? 'off' : 'on');
   stat.querySelector('span').textContent = p.moving ? '이동 중' : (resting ? '휴식 중' : '작업 중');
   document.getElementById('pRoom').textContent = ROOMS[p.room].name;
-  document.getElementById('pDo').textContent = doLine(c, p);
-  const tg = document.getElementById('pToggle');
-  tg.textContent = resting ? '업무 복귀' : '휴게실로 보내기';
-  tg.classList.toggle('back', resting);
 }
 function syncUI() {
   CHARS.forEach(c => {
@@ -3465,9 +3433,6 @@ function syncUI() {
     const st = row.querySelector('.st');
     st.className = 'st ' + (p.mode === 'rest' ? 'off' : 'on');
     st.querySelector('span').textContent = p.moving ? '이동 중' : (p.mode === 'rest' ? '휴식 중' : '작업 중');
-    const btn = row.querySelector('.mini');
-    btn.textContent = p.mode === 'rest' ? '복귀' : '휴식';
-    btn.classList.toggle('rest', p.mode === 'rest');
     row.classList.toggle('dim', state.focus !== 'all' && p.room !== state.focus);
   });
   const w = people.filter(p => p.mode !== 'rest' && p.mode !== 'moving').length;
@@ -3536,18 +3501,6 @@ document.getElementById('roomTabs').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b) setFocus(b.dataset.room);
 });
-document.getElementById('speedBtn').addEventListener('click', e => {
-  state.speed = state.speed === 1 ? 2 : 1;
-  e.target.textContent = state.speed + 'x';
-  e.target.dataset.on = state.speed === 2 ? '1' : '0';
-  beep(660, 0.03);
-});
-document.getElementById('sfxBtn').addEventListener('click', e => {
-  state.sfx = !state.sfx;
-  e.target.textContent = state.sfx ? 'SFX ON' : 'SFX OFF';
-  e.target.dataset.on = state.sfx ? '1' : '0';
-  if (state.sfx) beep(880, 0.04);
-});
 document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
 function closeDrawer() {
   drawer.classList.remove('open');
@@ -3555,23 +3508,9 @@ function closeDrawer() {
   state.selected = null;
   document.querySelectorAll('.row').forEach(r => r.classList.remove('sel'));
 }
-document.getElementById('pToggle').addEventListener('click', () => {
-  if (!state.selected) return;
-  const p = PMAP[state.selected];
-  if (p.mode === 'rest') sendWork(state.selected); else sendRest(state.selected);
-  updateStatusUI();
-});
-document.getElementById('copyBtn').addEventListener('click', async e => {
-  if (!state.selected) return;
-  const btn = e.currentTarget;
-  const ok = await copyText(CMAP[state.selected].prompt);
-  btn.textContent = ok ? '복사했어요 ✓' : '복사 실패';
-  btn.classList.add('done');
-  setTimeout(() => { btn.textContent = '프롬프트 복사'; btn.classList.remove('done'); }, 1600);
-});
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (editor.classList.contains('open')) closeEditor(); else closeDrawer();
+  closeDrawer();
 });
 
 cv.addEventListener('click', e => {
@@ -3647,213 +3586,20 @@ const cmdDraft = {};
 const pCmd = document.getElementById('pCmd');
 pCmd.addEventListener('input', () => { if (state.selected) cmdDraft[state.selected] = pCmd.value; });
 pCmd.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('runBtn').click(); }
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('runBtn').click(); }
 });
 
 function runWithClaude() {
   if (!state.selected) return;
   const c = CMAP[state.selected];
   const cmd = pCmd.value.trim();
-  const combined = cmd ? c.prompt + '\n\n[원장님 요청]\n' + cmd : c.prompt;
-  const url = 'https://claude.ai/new?q=' + encodeURIComponent(combined);
-  window.open(url, '_blank', 'noopener');
-  copyText(combined).then(ok => toast(ok
-    ? '클로드 새 창으로 넘겼어요 (클립보드에도 복사됨)'
-    : '클로드 새 창으로 넘겼어요'));
+  if (!cmd) { pCmd.focus(); toast('한 줄만 적어 주세요'); return; }
+  const combined = c.prompt + '\n\n[원장님 요청]\n' + cmd;
+  window.open('https://claude.ai/new?q=' + encodeURIComponent(combined), '_blank', 'noopener');
+  toast('클로드 새 창에서 바로 시작했어요');
   beep(980, 0.05);
 }
 document.getElementById('runBtn').addEventListener('click', runWithClaude);
-
-/* ---------- 편집 모달 ---------- */
-const editor = document.getElementById('editor');
-const edName = document.getElementById('edName');
-const edTag = document.getElementById('edTag');
-const edRoom = document.getElementById('edRoom');
-const edDo = document.getElementById('edDo');
-const edPrompt = document.getElementById('edPrompt');
-const edL1 = document.getElementById('edL1');
-const edL2 = document.getElementById('edL2');
-const edU1 = document.getElementById('edU1');
-const edU2 = document.getElementById('edU2');
-const edTitle = document.getElementById('edTitle');
-const edSub = document.getElementById('edSub');
-const edDelete = document.getElementById('edDelete');
-let edTarget = null, edHair = HAIR_COLORS[0], edSuit = SUIT_COLORS[0];
-
-function paintSwatches(el, colors, current, pick) {
-  el.innerHTML = '';
-  colors.forEach(col => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'sw';
-    b.style.background = col;
-    b.setAttribute('aria-label', col);
-    b.title = col;
-    b.setAttribute('aria-checked', String(col.toLowerCase() === String(current).toLowerCase()));
-    b.addEventListener('click', () => { pick(col); paintSwatches(el, colors, col, pick); });
-    el.appendChild(b);
-  });
-}
-
-function openEditor(id) {
-  edTarget = id || 'new';
-  const isNew = edTarget === 'new';
-  const c = isNew ? null : CMAP[edTarget];
-  if (!isNew && !c) return;
-  const p = isNew ? null : PMAP[edTarget];
-  edTitle.textContent = isNew ? '새 동료 추가' : '동료 수정';
-  edSub.textContent = isNew
-    ? '추가하면 선택한 방에 캐릭터가 생기고 자동 저장됩니다.'
-    : '고친 내용은 바로 저장되고, 새로고침해도 유지됩니다.';
-  edName.value = isNew ? '' : c.name;
-  edTag.value = isNew ? '' : c.tag;
-  edRoom.value = isNew ? (state.focus !== 'all' ? state.focus : 'A') : (p ? p.homeRoom : c.room);
-  edDo.value = isNew ? '' : (c.tasks[0] || '');
-  edPrompt.value = isNew ? '' : c.prompt;
-  edL1.value = !isNew && c.links[0] ? c.links[0].label : '';
-  edU1.value = !isNew && c.links[0] ? c.links[0].url : '';
-  edL2.value = !isNew && c.links[1] ? c.links[1].label : '';
-  edU2.value = !isNew && c.links[1] ? c.links[1].url : '';
-  edHair = isNew ? HAIR_COLORS[CHARS.length % HAIR_COLORS.length] : c.look.hair;
-  edSuit = isNew ? SUIT_COLORS[CHARS.length % SUIT_COLORS.length] : c.look.suit;
-  paintSwatches(document.getElementById('swHair'), HAIR_COLORS, edHair, v => { edHair = v; });
-  paintSwatches(document.getElementById('swSuit'), SUIT_COLORS, edSuit, v => { edSuit = v; });
-  edDelete.hidden = isNew || !c.custom;
-  editor.classList.add('open');
-  editor.setAttribute('aria-hidden', 'false');
-  setTimeout(() => { try { edName.focus(); } catch (e) { } }, 60);
-}
-function closeEditor() {
-  editor.classList.remove('open');
-  editor.setAttribute('aria-hidden', 'true');
-  edTarget = null;
-}
-function normUrl(u) {
-  u = String(u || '').trim();
-  if (!u) return '';
-  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
-  return u;
-}
-
-function refreshStaff(selId) {
-  buildOverlay();
-  buildStaff();
-  document.getElementById('staffCount').textContent = CHARS.length;
-  syncUI();
-  if (selId && CMAP[selId]) select(selId);
-}
-
-function saveEditor() {
-  const isNew = edTarget === 'new';
-  const targetId = isNew ? null : edTarget;
-  if (!isNew && !CMAP[targetId]) { closeEditor(); return; }
-  const name = edName.value.trim() || '새 동료';
-  const tag = edTag.value.trim() || 'AI 동료';
-  const room = ROOMS[edRoom.value] ? edRoom.value : 'A';
-  const doText = edDo.value.trim();
-  const prompt = edPrompt.value.trim();
-  const links = [];
-  [[edL1, edU1], [edL2, edU2]].forEach(([l, u]) => {
-    const url = normUrl(u.value);
-    if (url && links.length < 2) links.push({ label: l.value.trim() || ('링크 ' + (links.length + 1)), url });
-  });
-
-  let id = targetId;
-  if (isNew) {
-    id = 'u' + Date.now().toString(36) + Math.floor(Math.random() * 900 + 100);
-    const idx = CHARS.length;
-    const slot = pickSlot(room);
-    const skin = SKIN_COLORS[idx % SKIN_COLORS.length];
-    const c = {
-      id, name, tag, room, x: slot.x, y: slot.y,
-      look: {
-        hair: edHair, style: HAIR_STYLES[idx % HAIR_STYLES.length],
-        skin: skin[0], skin2: skin[1], suit: edSuit,
-        shirt: '#f2e9d5', pants: '#3c3f4a', seed: idx + 1,
-        hold: idx % 3 === 0 ? 'book' : (idx % 3 === 1 ? 'tablet' : 'mug')
-      },
-      desc: doText ? doText.slice(0, 46) : tag + ' 업무를 맡았습니다.',
-      tasks: [doText || '첫 업무를 준비하는 중'],
-      rest: '휴게실에서 잠깐 쉬는 중',
-      prompt: prompt || DEFAULT_PROMPT,
-      links, custom: true
-    };
-    CHARS.push(c);
-    CMAP[id] = c;
-    const p = {
-      id, room, x: c.x, y: c.y, homeRoom: room, homeX: c.x, homeY: c.y,
-      mode: 'work', queue: [], moving: false, restSpot: null,
-      phase: Math.random() * 6, alpha: 1, portal: null
-    };
-    people.push(p);
-    PMAP[id] = p;
-  } else {
-    const c = CMAP[targetId], p = PMAP[targetId];
-    c.name = name;
-    c.tag = tag;
-    c.prompt = prompt || c.prompt;
-    c.links = links;
-    c.look.hair = edHair;
-    c.look.suit = edSuit;
-    if (doText) {
-      c.tasks = [doText];
-      if (c.custom || !c.desc) c.desc = doText.slice(0, 46);
-    }
-    if (p.homeRoom !== room) {
-      const slot = pickSlot(room, targetId);
-      c.room = room; c.x = slot.x; c.y = slot.y;
-      p.homeRoom = room; p.homeX = slot.x; p.homeY = slot.y;
-      p.room = room; p.x = slot.x; p.y = slot.y;
-      p.mode = 'work'; p.queue = []; p.moving = false; p.restSpot = null;
-    }
-  }
-  closeEditor();
-  refreshStaff(id);
-  saveStaff();
-  toast(isNew ? '동료를 추가했어요' : '저장했어요');
-  beep(860, 0.05);
-}
-
-function deleteChar(id) {
-  const c = CMAP[id];
-  if (!c || !c.custom) return;
-  const ci = CHARS.indexOf(c);
-  if (ci >= 0) CHARS.splice(ci, 1);
-  delete CMAP[id];
-  const pi = people.findIndex(p => p.id === id);
-  if (pi >= 0) people.splice(pi, 1);
-  delete PMAP[id];
-  delete cmdDraft[id];
-  if (state.selected === id) closeDrawer();
-  if (state.talker === id) state.talker = null;
-  closeEditor();
-  refreshStaff(null);
-  saveStaff();
-  toast('동료를 삭제했어요');
-}
-
-document.getElementById('addBtn').addEventListener('click', () => openEditor('new'));
-document.getElementById('editBtn').addEventListener('click', () => { if (state.selected) openEditor(state.selected); });
-document.getElementById('edClose').addEventListener('click', closeEditor);
-document.getElementById('edCancel').addEventListener('click', closeEditor);
-document.getElementById('edSave').addEventListener('click', saveEditor);
-edDelete.addEventListener('click', () => { if (edTarget && edTarget !== 'new') deleteChar(edTarget); });
-editor.addEventListener('click', e => { if (e.target === editor) closeEditor(); });
-
-/* 기본값 초기화 — 두 번 눌러야 실행 */
-const resetBtn = document.getElementById('resetBtn');
-let resetArm = 0, resetTimer = 0;
-resetBtn.addEventListener('click', () => {
-  if (Date.now() >= resetArm) {
-    resetArm = Date.now() + 6000;
-    resetBtn.textContent = '정말 초기화할까요?';
-    clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => { resetBtn.textContent = '기본값 초기화'; }, 6200);
-    return;
-  }
-  try { localStorage.removeItem(STORE_KEY); } catch (e) { }
-  location.reload();
-});
 
 /* ---------- boot ---------- */
 buildOverlay();
