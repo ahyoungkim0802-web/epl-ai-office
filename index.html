@@ -258,7 +258,8 @@
     padding:2px 6px;border-radius:4px;margin-bottom:6px;
   }
   .who h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em}
-  .who p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+  .whoLine{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .who p{margin:0;font-size:11px;color:var(--muted)}
   .pStat{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:9.5px;color:#8d887e}
   .pStat i{width:5px;height:5px;border-radius:50%}
   .pStat.on i{background:#7fd8a8;box-shadow:0 0 6px #7fd8a8}
@@ -330,7 +331,7 @@
     border-radius:7px;background:rgba(232,201,142,.09);border:1px solid rgba(232,201,142,.18);
   }
   .quickBtn .qt{flex:1;min-width:0}
-  .quickBtn .qa{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8b857a;flex:none}
+  .quickBtn .qa{font-family:'IBM Plex Mono',monospace;font-size:14px;line-height:1;color:#8b857a;flex:none}
   .quickBtn.gift{border-color:rgba(232,201,142,.42);background:linear-gradient(180deg,#2c2518 0%,#1f1a12 100%)}
   .quickBtn.gift .qi{background:rgba(232,201,142,.16)}
   .quickBtn.gift .qa{color:var(--gold)}
@@ -571,8 +572,7 @@
             <canvas id="bigPortrait" width="128" height="152"></canvas>
             <div>
               <span class="roomChip" id="pRoom">수업·교재실</span>
-              <h3 id="pName">아린</h3>
-              <p id="pRole">커리큘럼 AI</p>
+              <div class="whoLine"><h3 id="pName">아린</h3><p id="pRole">커리큘럼 AI</p></div>
               <div class="pStat on" id="pStat"><i></i><span>작업 중</span></div>
             </div>
           </div>
@@ -3458,7 +3458,7 @@ function select(id) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'quickBtn' + (a.url ? ' gift' : '');
-    b.innerHTML = `<span class="qi">${a.icon}</span><span class="qt">${a.label}</span><span class="qa">↗</span>`;
+    b.innerHTML = `<span class="qi">${a.icon}</span><span class="qt">${a.label}</span><span class="qa">›</span>`;
     b.addEventListener('click', () => {
       window.open(actionUrl(a), '_blank', 'noopener');
       beep(980, 0.05);
