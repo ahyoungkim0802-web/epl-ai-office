@@ -335,8 +335,82 @@
   .quickBtn.gift{border-color:rgba(232,201,142,.42);background:linear-gradient(180deg,#2c2518 0%,#1f1a12 100%)}
   .quickBtn.gift .qi{background:rgba(232,201,142,.16)}
   .quickBtn.gift .qa{color:var(--gold)}
+  .quickBtn:disabled{cursor:progress;opacity:.72;transform:none}
+  .quickBtn.busy{border-color:var(--gold);box-shadow:0 0 0 1px rgba(232,201,142,.22) inset}
 
-  /* ---------- command → claude ---------- */
+  /* ---------- in-panel AI result ---------- */
+  .aiCard{
+    display:none;margin:2px 0 4px;border:1px solid rgba(232,201,142,.30);border-radius:10px;
+    background:linear-gradient(180deg,#151a22 0%,#0c0f14 100%);
+    box-shadow:0 18px 44px -30px #000, inset 0 1px 0 rgba(255,255,255,.045);
+    overflow:hidden;
+  }
+  .aiCard.show{display:block;animation:aiIn .22s ease both}
+  @keyframes aiIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .aiCard.err{border-color:rgba(207,125,92,.5)}
+  .aiHead{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #212731;background:rgba(232,201,142,.045)}
+  .aiHead .adot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--gold);box-shadow:0 0 8px rgba(232,201,142,.85)}
+  .aiHead .adot.run{animation:aiPulse 1.05s ease-in-out infinite}
+  .aiCard.err .adot{background:var(--terra);box-shadow:0 0 8px rgba(207,125,92,.8);animation:none}
+  @keyframes aiPulse{0%,100%{opacity:1}50%{opacity:.22}}
+  .aiHead .awho{flex:1;min-width:0}
+  .aiHead .anm{font-size:11px;font-weight:800;letter-spacing:-.01em;color:#f2e9d8;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .aiHead .asub{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.12em;
+    color:#736e66;text-transform:uppercase;margin-top:2px}
+  .aiHead .aico{
+    appearance:none;flex:none;width:22px;height:22px;border-radius:6px;cursor:pointer;
+    border:1px solid #313845;background:#171b22;color:#9b958a;font-size:10px;line-height:1;
+    display:grid;place-items:center;transition:.15s;
+  }
+  .aiHead .aico:hover{color:var(--ink);border-color:#4a5262}
+  .aiBody{
+    padding:11px 11px 6px;max-height:320px;overflow-y:auto;
+    font-size:11.5px;line-height:1.74;color:#ded6c7;letter-spacing:-.005em;word-break:break-word;
+  }
+  .aiBody::-webkit-scrollbar{width:6px}
+  .aiBody::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .aiBody p{margin:0 0 7px}
+  .aiBody h4{margin:10px 0 5px;font-size:11.5px;font-weight:800;color:var(--gold);letter-spacing:-.01em}
+  .aiBody h4:first-child{margin-top:0}
+  .aiBody ul{margin:0 0 8px;padding-left:15px}
+  .aiBody li{margin:2px 0}
+  .aiBody strong{color:#fff;font-weight:700}
+  .aiBody code{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#b9cbbf;background:#0a0d11;
+    padding:1px 4px;border-radius:4px}
+  .aiBody .q{margin:0 0 7px;padding:2px 0 2px 8px;border-left:2px solid rgba(232,201,142,.35);color:#cfc6b4}
+  .aiBody .pre{font-family:'IBM Plex Mono','D2Coding',monospace;font-size:9.5px;line-height:1.7;
+    color:#a9b8ae;white-space:pre-wrap;margin:0 0 3px}
+  .aiBody hr{border:0;border-top:1px solid #242a34;margin:9px 0}
+  .aiWait{display:flex;align-items:center;gap:5px;padding:3px 0 10px;font-size:10.5px;color:#9b958a}
+  .aiWait i{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:aiDot 1.15s infinite}
+  .aiWait i:nth-child(2){animation-delay:.16s}
+  .aiWait i:nth-child(3){animation-delay:.32s}
+  @keyframes aiDot{0%,100%{opacity:.25;transform:translateY(0)}45%{opacity:1;transform:translateY(-2px)}}
+  .aiErr{color:#eab69c;font-size:11px;line-height:1.65;margin:0 0 8px}
+  .aiFoot{display:flex;gap:6px;padding:9px 10px;border-top:1px solid #1e242d;background:rgba(10,13,17,.55)}
+  .aiFoot .aiBtn{
+    appearance:none;flex:1;display:flex;align-items:center;justify-content:center;gap:5px;
+    padding:7px 8px;border-radius:7px;cursor:pointer;font:inherit;font-size:10.5px;font-weight:700;
+    border:1px solid #3a4150;background:#1b2029;color:#d6cfc0;transition:.15s;white-space:nowrap;
+  }
+  .aiFoot .aiBtn:hover{border-color:#5a6478;color:#fff}
+  .aiFoot .aiBtn.primary{background:#2a2118;border-color:rgba(232,201,142,.4);color:var(--gold)}
+  .aiFoot .aiBtn.primary:hover{background:#332818;border-color:var(--gold)}
+  .aiFoot .aiBtn.done{background:#2c4a3c;border-color:#3f6d56;color:#c7f0d8}
+  .aiFoot .aiBtn[hidden]{display:none}
+  /* 넓게 보기 */
+  .aiCard.full{
+    position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;
+    margin:0;box-shadow:0 40px 120px -20px #000, 0 0 0 100vmax rgba(6,8,11,.72);
+  }
+  .aiCard.full .aiBody{max-height:none;flex:1;font-size:13px;line-height:1.8;padding:16px 18px 10px}
+  .aiCard.full .aiHead{padding:13px 16px}
+  .aiCard.full .anm{font-size:13px}
+  .aiCard.full .aiFoot{padding:11px 14px}
+
+  /* ---------- command → AI ---------- */
   .askRow{display:flex;gap:6px;align-items:stretch}
   #pCmd{
     flex:1;min-width:0;height:40px;
@@ -355,6 +429,7 @@
   }
   .askBtn:hover{filter:brightness(1.05)}
   .askBtn:active{transform:translateY(1px)}
+  .askBtn:disabled{opacity:.55;cursor:progress;filter:none;transform:none}
 
   /* ---------- prompt details ---------- */
   .promptDetails{margin:4px 0 12px;border-top:1px solid #242933;padding-top:10px}
@@ -546,7 +621,7 @@
         <span class="live"><i></i>LIVE</span>
         <span id="footStat">WORKING 7 · RESTING 1</span>
         <span class="sp"></span>
-        <span>EPL · <b>PIXEL OFFICE</b> v3.0</span>
+        <span>EPL · <b>PIXEL OFFICE</b> v3.1</span>
       </div>
     </section>
 
@@ -563,7 +638,7 @@
         </div>
       </div>
       <ul class="staff" id="staffList"></ul>
-      <div class="sideNote">동료를 누르면 <b>바로 실행 버튼 3개</b>가 열립니다.<br>한 줄만 적으면 그 동료의 역할에 맞춰 클로드가 바로 시작해요.<br><button class="resetLink" id="resetBtn">기본값 초기화</button></div>
+      <div class="sideNote">동료를 누르면 <b>바로 실행 버튼 3개</b>가 열립니다.<br>버튼을 누르면 창 이동 없이 이 패널 안에서 바로 작성돼요.<br><button class="resetLink" id="resetBtn">기본값 초기화</button></div>
 
       <div class="drawer" id="drawer" aria-hidden="true">
         <div class="dTop">
@@ -580,14 +655,32 @@
         </div>
         <div class="dBody">
           <div class="sect">
-            <span class="lbl">눌러서 바로 실행 · 클로드가 열립니다</span>
+            <span class="lbl">눌러서 바로 실행 · 누르면 바로 작성됩니다</span>
             <div class="quickList" id="pActions"></div>
           </div>
           <div class="sect">
             <span class="lbl">직접 한 줄로 시키기</span>
             <div class="askRow">
-              <input id="pCmd" type="text" aria-label="클로드로 보낼 한 줄 지시" />
-              <a class="askBtn" id="runBtn" href="https://claude.ai/new" target="_blank" rel="noopener" aria-label="클로드로 바로 실행">실행 ↗</a>
+              <input id="pCmd" type="text" aria-label="AI에게 시킬 한 줄 지시" />
+              <button class="askBtn" id="runBtn" type="button" aria-label="AI에게 바로 시키기">실행</button>
+            </div>
+          </div>
+          <div id="aiHome"></div>
+          <div class="aiCard" id="aiCard" role="region" aria-live="polite" aria-label="AI 결과">
+            <div class="aiHead">
+              <span class="adot" id="aiDot"></span>
+              <div class="awho">
+                <div class="anm" id="aiTitle">결과</div>
+                <div class="asub" id="aiSub">WORKING</div>
+              </div>
+              <button class="aico" id="aiExpand" type="button" aria-label="넓게 보기" title="넓게 보기">⤢</button>
+              <button class="aico" id="aiX" type="button" aria-label="닫기" title="닫기">✕</button>
+            </div>
+            <div class="aiBody" id="aiBody"></div>
+            <div class="aiFoot">
+              <button class="aiBtn primary" id="aiCopy" type="button">📋 결과 복사</button>
+              <button class="aiBtn" id="aiRetry" type="button" hidden>↻ 다시 시도</button>
+              <button class="aiBtn" id="aiClose" type="button">✕ 닫기</button>
             </div>
           </div>
           <div class="sect" id="linkSect">
@@ -618,7 +711,7 @@
     <span class="sp"></span>
     <span>동백 · 백현</span>
     <span class="sep">/</span>
-    <span><b>PIXEL OFFICE v3.0</b></span>
+    <span><b>PIXEL OFFICE v3.1</b></span>
   </footer>
 </div>
 
@@ -643,7 +736,7 @@
         </select>
       </label>
       <label class="f"><span>지금 하는 일</span><input id="edDo" maxlength="60" placeholder="예: 12월 교습비 안내문 작성" /></label>
-      <label class="f"><span>실전 프롬프트</span><textarea id="edPrompt" rows="5" placeholder="클로드로 넘길 프롬프트"></textarea></label>
+      <label class="f"><span>실전 프롬프트</span><textarea id="edPrompt" rows="5" placeholder="AI에게 넘길 프롬프트"></textarea></label>
       <div class="f">
         <span>바로 열기 링크 · 최대 2개</span>
         <div class="linkRow"><input id="edL1" maxlength="16" placeholder="이름" /><input id="edU1" placeholder="https://" /></div>
@@ -2325,7 +2418,8 @@ const CHARS = [
 ];
 /* =========================================================
    ONE-CLICK ACTIONS — 동료별 상황 버튼 3개
-   버튼 하나로 클로드에 역할·조건이 세팅된 프롬프트가 바로 열립니다.
+   버튼 하나로 그 동료의 역할·조건이 세팅된 프롬프트가
+   패널 안에서 바로 실행됩니다 (외부 창 없음).
    ========================================================= */
 const ACTIONS = {
   arin: [
@@ -2334,6 +2428,7 @@ const ACTIONS = {
     { icon: '💬', label: '토론 질문 카드 24개', prompt: `EPL 원서 수업에 쓸 토론 질문 카드 24개를 만들어 줘.\n\n[대상] Stage 4 ~ Level 5\n[형식] 카드 1장 = 질문 1개 + 이어 묻는 질문 1개 + 예상 답변 방향\n[원칙] 줄거리 확인 질문 금지. 인물의 선택·이유·가치를 묻는 질문만.\n[주제] (책 제목이나 주제를 적어 주세요)` }
   ],
   junho: [
+    { icon: '🎁', label: '내신 변형문제 빌더 · 1세트 무료', url: 'https://is.gd/epl_naesin' },
     { icon: '📝', label: '원서 지문 5지선다 8문항', prompt: `아래 원서 지문으로 EPL 스타일 5지선다 문항 8개를 만들어 줘.\n\n[출제] 주제 1 · 세부정보 2 · 추론 2 · 어휘 2 · 구문 1\n[오답] 실제 학생이 헷갈리는 유형으로 (부분 일치 / 과장 / 반대)\n[형식] 문항 번호 옆 난이도(●○○), 정답표, 한국어 해설 2줄\n\n[지문]\n( 여기에 지문을 붙여넣기 )` },
     { icon: '✍️', label: '서술형 3문항 + 채점기준', prompt: `아래 지문으로 서술형 3문항과 채점 기준을 만들어 줘.\n\n[조건] 근거 문장 인용 필수 · 답안 2~3문장\n[채점] 3점 척도 (내용 | 근거 | 표현) + 감점 기준\n[형식] 문항 · 예시 답안 · 채점표\n\n[지문]\n( 여기에 지문을 붙여넣기 )` },
     { icon: '📑', label: '단원 어휘 시트 만들기', prompt: `아래 원서 단원의 어휘 시트를 만들어 줘.\n\n[구성] 핵심 어휘 15개 · 뜻 · 지문 속 문장 · 동의어/반의어 · 학생용 빈칸 문제\n[수준] EPL Stage 3~4\n[형식] 표 + 마지막에 10문항 확인 퀴즈\n\n[지문]\n( 여기에 지문을 붙여넣기 )` }
@@ -2379,7 +2474,7 @@ function charActions(c) {
   ];
 }
 function actionUrl(a) {
-  return a.url || ('https://claude.ai/new?q=' + encodeURIComponent(a.prompt));
+  return a.url || '';
 }
 
 /* =========================================================
@@ -3443,6 +3538,7 @@ function paintBig(c) {
    ========================================================= */
 function select(id) {
   state.selected = id;
+  if (aiOwner && aiOwner !== id) aiHide();
   const c = CMAP[id], p = PMAP[id];
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
@@ -3453,19 +3549,27 @@ function select(id) {
   const cmd = document.getElementById('pCmd');
   cmd.placeholder = CMD_EX[c.id] || ('예: ' + c.tag + ' 업무 도와줘');
   cmd.value = cmdDraft[c.id] || '';
-  updateRunHref();
   const qbox = document.getElementById('pActions');
   qbox.innerHTML = '';
   charActions(c).forEach(a => {
-    const b = document.createElement('a');
-    b.className = 'quickBtn' + (a.url ? ' gift' : '');
-    b.href = actionUrl(a);
-    b.target = '_blank';
-    b.rel = 'noopener';
-    b.innerHTML = `<span class="qi">${a.icon}</span><span class="qt">${a.label}</span><span class="qa">›</span>`;
-    b.addEventListener('click', () => beep(980, 0.05));
+    let b;
+    if (a.url) {
+      b = document.createElement('a');
+      b.href = a.url;
+      b.target = '_blank';
+      b.rel = 'noopener';
+      b.className = 'quickBtn gift';
+      b.addEventListener('click', () => beep(980, 0.05));
+    } else {
+      b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quickBtn';
+      b.addEventListener('click', () => { beep(980, 0.055); aiRun(a.prompt, a.label, a.icon); });
+    }
+    b.innerHTML = `<span class="qi">${a.icon}</span><span class="qt">${a.label}</span><span class="qa">${a.url ? '↗' : '›'}</span>`;
     qbox.appendChild(b);
   });
+  runBtn.disabled = aiBusy;
   const linkSect = document.getElementById('linkSect');
   const box = document.getElementById('pLinks');
   const links = c.links || [];
@@ -3655,7 +3759,7 @@ cv.addEventListener('mousemove', e => {
 window.addEventListener('resize', () => { fit(); });
 
 /* =========================================================
-   클로드 바로 실행 · 동료 추가/수정
+   내장 AI 실행 · 동료 추가/수정
    ========================================================= */
 const toastEl = document.getElementById('toast');
 let toastTimer = 0;
@@ -3691,30 +3795,213 @@ async function copyText(text) {
 const cmdDraft = {};
 const pCmd = document.getElementById('pCmd');
 const runBtn = document.getElementById('runBtn');
-function updateRunHref() {
-  if (!state.selected) { runBtn.href = 'https://claude.ai/new'; return; }
-  const c = CMAP[state.selected];
-  const cmd = pCmd.value.trim();
-  const combined = cmd ? c.prompt + '\n\n[원장님 요청]\n' + cmd : c.prompt;
-  runBtn.href = 'https://claude.ai/new?q=' + encodeURIComponent(combined);
-}
 pCmd.addEventListener('input', () => {
   if (state.selected) cmdDraft[state.selected] = pCmd.value;
-  updateRunHref();
 });
 pCmd.addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); runBtn.click(); }
 });
 
-runBtn.addEventListener('click', e => {
-  if (!state.selected || !pCmd.value.trim()) {
-    e.preventDefault();
-    pCmd.focus();
-    toast('한 줄만 적어 주세요');
-    return;
-  }
-  updateRunHref();
+runBtn.addEventListener('click', () => {
+  if (!state.selected) return;
+  const cmd = pCmd.value.trim();
+  if (!cmd) { pCmd.focus(); toast('한 줄만 적어 주세요'); return; }
+  const c = CMAP[state.selected];
   beep(980, 0.05);
+  aiRun(c.prompt + '\n\n[원장님 요청]\n' + cmd, c.name + ' · 한 줄 시키기', '💬');
+});
+
+/* =========================================================
+   내장 AI — 패널 안에서 바로 작성 (Cloudflare 프록시 경유)
+   외부 탭을 열지 않고 결과 카드로 보여줍니다.
+   ========================================================= */
+const AI_ENDPOINT = 'https://epl-claude-proxy.ahyoungkim0802.workers.dev/v1/messages';
+const AI_MODEL = 'claude-sonnet-5';
+const AI_MAXTOKENS = 4000;
+const AI_SYSTEM = '너는 EPL 영어학원(동백·백현)과 Frame Learning Lab의 AI 직원이다. '
+  + '원장이 그대로 복사해 바로 쓸 수 있는 완성된 결과물만 한국어로 출력한다. '
+  + '인사말·자기소개·"도와드릴까요" 같은 말은 쓰지 않는다. '
+  + '결과물은 정돈해서 (마크다운 제목·목록 사용) 바로 읽을 수 있게 쓴다.';
+
+const aiCard = document.getElementById('aiCard');
+const aiBodyEl = document.getElementById('aiBody');
+const aiTitleEl = document.getElementById('aiTitle');
+const aiSubEl = document.getElementById('aiSub');
+const aiDot = document.getElementById('aiDot');
+const aiCopyBtn = document.getElementById('aiCopy');
+const aiRetryBtn = document.getElementById('aiRetry');
+const aiExpandBtn = document.getElementById('aiExpand');
+
+let aiCtrl = null, aiTick = 0, aiStarted = 0, aiBusy = false, aiFull = false, aiOwner = null;
+const aiHome = document.getElementById('aiHome');
+const aiLast = { prompt: '', text: '', title: '', icon: '' };
+
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+function aiInline(s) {
+  return escHtml(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+function aiRender(text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n');
+  const out = [];
+  let inList = false;
+  const para = [];
+  const flushP = () => { if (para.length) { out.push('<p>' + aiInline(para.join(' ')) + '</p>'); para.length = 0; } };
+  const flushL = () => { if (inList) { out.push('</ul>'); inList = false; } };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, '');
+    if (!line.trim()) { flushP(); flushL(); continue; }
+    let m;
+    if ((m = line.match(/^\s{0,3}#{1,6}\s+(.*)$/))) { flushP(); flushL(); out.push('<h4>' + aiInline(m[1].trim()) + '</h4>'); continue; }
+    if (/^\s{0,3}(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flushP(); flushL(); out.push('<hr>'); continue; }
+    if ((m = line.match(/^\s*[-•*]\s+(.*)$/))) { flushP(); if (!inList) { out.push('<ul>'); inList = true; } out.push('<li>' + aiInline(m[1]) + '</li>'); continue; }
+    if ((m = line.match(/^\s*(\d+[.)])\s+(.*)$/))) { flushP(); if (!inList) { out.push('<ul>'); inList = true; } out.push('<li>' + aiInline(m[1] + ' ' + m[2]) + '</li>'); continue; }
+    if ((m = line.match(/^\s*>\s?(.*)$/))) { flushP(); flushL(); out.push('<p class="q">' + aiInline(m[1]) + '</p>'); continue; }
+    if (/\|/.test(line) || /^\s{2,}\S/.test(raw) || /^\s*[=:]\s/.test(raw)) {
+      flushP(); flushL(); out.push('<div class="pre">' + escHtml(line) + '</div>'); continue;
+    }
+    flushL(); para.push(line.trim());
+  }
+  flushP(); flushL();
+  return out.join('');
+}
+function aiSetBusy(on) {
+  aiBusy = on;
+  aiDot.classList.toggle('run', on);
+  runBtn.disabled = on;
+  document.querySelectorAll('#pActions .quickBtn').forEach(b => { if (b.tagName === 'BUTTON') b.disabled = on; });
+}
+function aiSetFull(on) {
+  aiFull = !!on;
+  if (aiFull) {
+    aiCard.classList.add('full');
+    document.body.appendChild(aiCard);
+  } else {
+    aiCard.classList.remove('full');
+    if (aiHome.parentNode) aiHome.parentNode.insertBefore(aiCard, aiHome.nextSibling);
+  }
+  aiExpandBtn.textContent = aiFull ? '⤡' : '⤢';
+  aiExpandBtn.title = aiFull ? '좁게 보기' : '넓게 보기';
+}
+function aiHide() {
+  if (aiCtrl) { try { aiCtrl.abort(); } catch (e) { } aiCtrl = null; }
+  clearInterval(aiTick);
+  aiSetFull(false);
+  aiCard.classList.remove('show', 'err');
+  aiBodyEl.innerHTML = '';
+  aiOwner = null;
+  aiLast.text = '';
+  aiSetBusy(false);
+  aiSubEl.textContent = 'READY';
+}
+function aiOpen(title, sub) {
+  aiTitleEl.textContent = title || '결과';
+  aiSubEl.textContent = sub || 'WORKING';
+  aiCard.classList.add('show');
+  aiCard.classList.remove('err');
+  aiCopyBtn.hidden = true;
+  aiRetryBtn.hidden = true;
+}
+function aiFail(msg) {
+  const txt = String(msg || '');
+  let help = '';
+  if (/\b401\b|\b403\b/.test(txt)) help = 'AI 키·권한이 막혔어요. 프록시 설정을 확인해 주세요.';
+  else if (/\b429\b/.test(txt)) help = '잠시 뒤에 다시 시도해 주세요. (사용 한도)';
+  else if (/\b5\d\d\b/.test(txt)) help = 'AI 서버가 잠시 불안정해요. 다시 시도해 주세요.';
+  else if (/Failed to fetch|NetworkError|ERR_/i.test(txt)) help = 'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  else help = '답변을 받지 못했어요. 다시 시도해 주세요.';
+  aiCard.classList.add('err');
+  aiSubEl.textContent = '오류';
+  aiBodyEl.innerHTML = '<p class="aiErr">' + escHtml(help) + '</p>'
+    + '<p class="aiErr" style="opacity:.62;font-size:10px">' + escHtml(txt) + '</p>';
+  aiCopyBtn.hidden = true;
+  aiRetryBtn.hidden = false;
+  beep(320, 0.06);
+}
+async function aiRun(prompt, title, icon) {
+  if (!prompt) return;
+  if (aiCtrl) { try { aiCtrl.abort(); } catch (e) { } }
+  const ctrl = new AbortController();
+  aiCtrl = ctrl;
+  let timedOut = false;
+  const killT = setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch (e) { } }, 120000);
+
+  aiOwner = state.selected;
+  aiLast.prompt = prompt;
+  aiLast.title = title || '결과';
+  aiLast.icon = icon || '⚡';
+  aiLast.text = '';
+
+  aiOpen(aiLast.icon + ' ' + aiLast.title, '작성 중');
+  aiBodyEl.innerHTML = '<div class="aiWait"><i></i><i></i><i></i><span id="aiElapsed">0.0초</span></div>';
+  aiSetBusy(true);
+  aiStarted = Date.now();
+  clearInterval(aiTick);
+  aiTick = setInterval(() => {
+    const el = document.getElementById('aiElapsed');
+    if (el) el.textContent = ((Date.now() - aiStarted) / 1000).toFixed(1) + '초';
+  }, 100);
+  try { aiCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { }
+
+  const needsFill = /여기에|붙여넣|입력\]|적어 주세요/.test(prompt);
+  const body = prompt + (needsFill
+    ? '\n\n[지시] 아직 자료를 받지 못했다면 되묻지 말고, EPL 기준에 맞는 그럴듯한 예시를 채워 완성된 결과물로 바로 보여줘. 맨 끝에 "자료를 주면 이 형식에 맞춰 다시 써 드립니다" 한 줄만 붙여.'
+    : '');
+
+  try {
+    const res = await fetch(AI_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: AI_MODEL, max_tokens: AI_MAXTOKENS, system: AI_SYSTEM, messages: [{ role: 'user', content: body }] }),
+      signal: ctrl.signal
+    });
+    if (aiCtrl !== ctrl) return;
+    if (!res.ok) {
+      let msg = '';
+      try { const j = await res.json(); msg = (j && j.error && j.error.message) || ''; } catch (e) { }
+      throw new Error('API ' + res.status + (msg ? ' — ' + msg : ''));
+    }
+    const data = await res.json();
+    if (aiCtrl !== ctrl) return;
+    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+    if (!text) throw new Error('빈 응답을 받았습니다');
+    aiBodyEl.innerHTML = aiRender(text);
+    aiLast.text = text;
+    aiCard.classList.remove('err');
+    aiDot.classList.remove('run');
+    aiSubEl.textContent = '완료 · ' + ((Date.now() - aiStarted) / 1000).toFixed(1) + '초';
+    aiCopyBtn.hidden = false;
+    aiRetryBtn.hidden = true;
+    beep(1040, 0.05);
+  } catch (err) {
+    if (aiCtrl !== ctrl) return;
+    if (err && err.name === 'AbortError') {
+      if (timedOut) aiFail('응답이 2분을 넘겨 멈췄습니다');
+      return;
+    }
+    aiFail(err && err.message ? err.message : String(err));
+  } finally {
+    clearTimeout(killT);
+    if (aiCtrl === ctrl) { clearInterval(aiTick); aiCtrl = null; aiSetBusy(false); }
+  }
+}
+
+aiCopyBtn.addEventListener('click', async () => {
+  if (!aiLast.text) return;
+  const ok = await copyText(aiLast.text);
+  aiCopyBtn.classList.toggle('done', ok);
+  aiCopyBtn.textContent = ok ? '✓ 복사됨' : '복사 실패 — 길게 선택';
+  setTimeout(() => { aiCopyBtn.classList.remove('done'); aiCopyBtn.textContent = '📋 결과 복사'; }, 1800);
+});
+aiRetryBtn.addEventListener('click', () => { if (aiLast.prompt) aiRun(aiLast.prompt, aiLast.title, aiLast.icon); });
+document.getElementById('aiClose').addEventListener('click', aiHide);
+document.getElementById('aiX').addEventListener('click', aiHide);
+aiExpandBtn.addEventListener('click', () => { aiSetFull(!aiFull); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && aiFull) aiSetFull(false);
 });
 
 /* ---------- 편집 모달 ---------- */
