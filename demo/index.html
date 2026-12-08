@@ -509,7 +509,8 @@
   .quickBtn.gift .qa{color:var(--gold)}
   .askRow{display:flex;gap:6px;align-items:stretch}
   .askBtn{
-    flex:none;padding:0 13px;border-radius:8px;cursor:pointer;
+    flex:none;display:flex;align-items:center;justify-content:center;text-decoration:none;
+    padding:0 13px;border-radius:8px;cursor:pointer;
     border:1px solid #7a6136;background:linear-gradient(180deg,#f2ddb4 0%,#e3c088 100%);
     color:#1a1c21;font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
     box-shadow:0 1px 0 rgba(255,255,255,.55) inset;
@@ -626,7 +627,7 @@
             <span class="lbl">직접 한 줄로 시키기</span>
             <div class="askRow">
               <input id="pCmd" type="text" aria-label="클로드로 보낼 한 줄 지시" />
-              <button class="askBtn" id="runBtn" aria-label="클로드로 바로 실행">실행 ↗</button>
+              <a class="askBtn" id="runBtn" href="https://claude.ai/new" target="_blank" rel="noopener" aria-label="클로드로 바로 실행">실행 ↗</a>
             </div>
           </div>
           <div class="sect ctaBar">
@@ -3397,17 +3398,17 @@ function select(id) {
   const cmd = document.getElementById('pCmd');
   cmd.placeholder = CMD_EX[c.id] || ('예: ' + c.tag + ' 업무 도와줘');
   cmd.value = cmdDraft[c.id] || '';
+  updateRunHref();
   const box = document.getElementById('pActions');
   box.innerHTML = '';
   charActions(c).forEach(a => {
-    const b = document.createElement('button');
-    b.type = 'button';
+    const b = document.createElement('a');
     b.className = 'quickBtn' + (a.url ? ' gift' : '');
+    b.href = actionUrl(a);
+    b.target = '_blank';
+    b.rel = 'noopener';
     b.innerHTML = `<span class="qi">${a.icon}</span><span class="qt">${a.label}</span><span class="qa">›</span>`;
-    b.addEventListener('click', () => {
-      window.open(actionUrl(a), '_blank', 'noopener');
-      beep(980, 0.05);
-    });
+    b.addEventListener('click', () => beep(980, 0.05));
     box.appendChild(b);
   });
   paintBig(c);
@@ -3584,22 +3585,32 @@ async function copyText(text) {
 
 const cmdDraft = {};
 const pCmd = document.getElementById('pCmd');
-pCmd.addEventListener('input', () => { if (state.selected) cmdDraft[state.selected] = pCmd.value; });
-pCmd.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('runBtn').click(); }
-});
-
-function runWithClaude() {
-  if (!state.selected) return;
+const runBtn = document.getElementById('runBtn');
+function updateRunHref() {
+  if (!state.selected) { runBtn.href = 'https://claude.ai/new'; return; }
   const c = CMAP[state.selected];
   const cmd = pCmd.value.trim();
-  if (!cmd) { pCmd.focus(); toast('한 줄만 적어 주세요'); return; }
-  const combined = c.prompt + '\n\n[원장님 요청]\n' + cmd;
-  window.open('https://claude.ai/new?q=' + encodeURIComponent(combined), '_blank', 'noopener');
-  toast('클로드 새 창에서 바로 시작했어요');
-  beep(980, 0.05);
+  const combined = cmd ? c.prompt + '\n\n[원장님 요청]\n' + cmd : c.prompt;
+  runBtn.href = 'https://claude.ai/new?q=' + encodeURIComponent(combined);
 }
-document.getElementById('runBtn').addEventListener('click', runWithClaude);
+pCmd.addEventListener('input', () => {
+  if (state.selected) cmdDraft[state.selected] = pCmd.value;
+  updateRunHref();
+});
+pCmd.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); runBtn.click(); }
+});
+
+runBtn.addEventListener('click', e => {
+  if (!state.selected || !pCmd.value.trim()) {
+    e.preventDefault();
+    pCmd.focus();
+    toast('한 줄만 적어 주세요');
+    return;
+  }
+  updateRunHref();
+  beep(980, 0.05);
+});
 
 /* ---------- boot ---------- */
 buildOverlay();
