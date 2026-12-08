@@ -2837,7 +2837,7 @@ function drawSleeping(cx, cy, look, t) {
 }
 
 /* =========================================================
-   STAFF MODEL — 로컬 저장 · 추가 · 수정
+   STAFF MODEL — 기본 8명 (체험판은 편집 UI 없음)
    ========================================================= */
 const STORE_KEY = 'frameAiOfficeDemo.v1';
 const DEFAULT_PROMPT = `우리 영어학원 원장 업무를 도와줘.
@@ -3550,7 +3550,7 @@ cv.addEventListener('mousemove', e => {
 window.addEventListener('resize', () => { fit(); });
 
 /* =========================================================
-   클로드 바로 실행 · 동료 추가/수정
+   클로드 바로 실행 · 한 줄 지시
    ========================================================= */
 const toastEl = document.getElementById('toast');
 let toastTimer = 0;
