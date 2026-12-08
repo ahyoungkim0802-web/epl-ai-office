@@ -491,14 +491,8 @@
   }
 
   /* ---------- drawer promo ---------- */
-  .sect.promo{
-    margin:2px 0 13px;padding:12px 0 0;border-top:1px solid #262b34;
-  }
-  .promoCtas{display:flex;flex-direction:column;gap:6px}
-  .promoCtas .cta{font-size:11.5px;padding:9px 10px;border-radius:8px;white-space:normal}
-  .promoNote{margin:8px 0 0 !important;font-size:10px !important;line-height:1.6 !important;color:#7f7a71 !important}
-  .promoNote a{color:#cbb98f;text-decoration:none;border-bottom:1px solid rgba(203,185,143,.35)}
-  .promoNote a:hover{color:var(--gold)}
+  .sect.ctaBar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-3px 0 14px}
+  .sect.ctaBar .cta{font-size:10.5px;padding:8px 6px;border-radius:8px;white-space:normal;line-height:1.4}
 
   /* footer */
   .pageFoot{
@@ -617,6 +611,10 @@
             <textarea id="pCmd" rows="2" aria-label="클로드로 보낼 명령어"></textarea>
             <button class="runBtn" id="runBtn" aria-label="클로드로 바로 실행">클로드로 바로 실행 <span class="arw">↗</span></button>
           </div>
+          <div class="sect ctaBar">
+            <a class="cta primary" href="https://is.gd/epl_naesin" target="_blank" rel="noopener">🎁 내신빌더 1세트 무료</a>
+            <a class="cta" href="https://litt.ly/eplenglish" target="_blank" rel="noopener">🔥 전체 도구 보기</a>
+          </div>
           <div class="sect">
             <span class="lbl">실전 프롬프트 · 복사해서 쓰세요</span>
             <div class="promptWrap">
@@ -628,14 +626,6 @@
           <div class="sect" id="linkSect">
             <span class="lbl">바로 열기 · 원스톱</span>
             <div class="linkStack" id="pLinks"></div>
-          </div>
-          <div class="sect promo">
-            <span class="lbl">이 프롬프트가 유용했다면</span>
-            <div class="promoCtas">
-              <a class="cta primary" href="https://is.gd/epl_naesin" target="_blank" rel="noopener">🎁 내신 변형문제 빌더 · 1세트 무료</a>
-              <a class="cta" href="https://litt.ly/eplenglish" target="_blank" rel="noopener">🔥 전체 도구 &amp; 이용권 보기</a>
-            </div>
-            <p class="promoNote">AI 오피스를 학원에 맞게 세팅하는 방법은 인스타그램 <a href="https://www.instagram.com/ahyoung.notes/" target="_blank" rel="noopener">@ahyoung.notes</a> 프로필 링크에서 안내합니다.</p>
           </div>
         </div>
         <div class="dFoot">
