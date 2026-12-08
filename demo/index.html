@@ -1,0 +1,3878 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI 오피스 체험판 · Frame Learning Lab</title>
+<meta name="description" content="14년 차 영어학원 원장의 AI 오피스 체험판. 8명의 AI 동료를 클릭하면 학원 운영·수업·상담·마케팅 프롬프트가 열립니다." />
+<meta property="og:title" content="AI 오피스 체험판 · Frame Learning Lab" />
+<meta property="og:description" content="8명의 AI 동료가 일하는 픽셀 오피스 — 클릭하면 실제로 쓰는 프롬프트가 열립니다." />
+<meta name="theme-color" content="#0c0e12" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Crect width='11' height='11' fill='%2320242c'/%3E%3Crect x='1' y='1' width='9' height='9' fill='%232f3b36'/%3E%3Crect x='2' y='2' width='3' height='3' fill='%23ffd79a'/%3E%3Crect x='2' y='6' width='7' height='3' fill='%238a5a34'/%3E%3Crect x='6' y='2' width='3' height='2' fill='%238fd9c4'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+<style>
+  :root{
+    --bg:#0c0e12;
+    --panel:#15181e;
+    --panel2:#1a1e26;
+    --line:#262b34;
+    --line2:#333945;
+    --ink:#efe7d8;
+    --muted:#9b958a;
+    --faint:#6c6862;
+    --gold:#e8c98e;
+    --terra:#cf7d5c;
+    --sage:#9fc0a3;
+    --mint:#8fd9c4;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{
+    margin:0;
+    min-height:100vh;
+    color:var(--ink);
+    background:
+      radial-gradient(1000px 560px at 76% -12%, rgba(133,92,52,.30), transparent 62%),
+      radial-gradient(760px 460px at 2% 104%, rgba(64,92,82,.20), transparent 62%),
+      var(--bg);
+    font-family:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px);
+    background-size:100% 3px;
+    opacity:.5;
+  }
+  .app{
+    position:relative;z-index:1;
+    max-width:1600px;margin:0 auto;
+    padding:18px 26px 26px;
+    display:flex;flex-direction:column;gap:14px;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{
+    width:34px;height:34px;flex:none;border-radius:7px;
+    background:#1d2129;border:1px solid #343a46;
+    display:grid;place-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 6px 16px -10px #000;
+  }
+  .mark svg{display:block;image-rendering:pixelated}
+  h1{
+    margin:0;font-family:'Gowun Batang',serif;font-weight:700;
+    font-size:21px;letter-spacing:-.015em;line-height:1.2;color:#f4ecdd;
+    white-space:nowrap;
+  }
+  h1 .dot{color:var(--gold);margin:0 2px}
+  .kicker{
+    margin:5px 0 0;font-family:'IBM Plex Mono',monospace;
+    font-size:9px;letter-spacing:.24em;color:var(--faint);text-transform:uppercase;
+  }
+  .kicker b{color:var(--gold);font-weight:500}
+
+  .rooms{
+    display:flex;gap:2px;padding:3px;margin-left:6px;
+    background:#12151b;border:1px solid var(--line);border-radius:10px;
+  }
+  .rooms button{
+    appearance:none;border:0;background:transparent;color:#8f8a80;
+    font:inherit;font-size:12.5px;font-weight:600;letter-spacing:-.01em;
+    padding:7px 12px;border-radius:7px;cursor:pointer;
+    transition:background .16s,color .16s,transform .16s;
+    white-space:nowrap;
+  }
+  .rooms button:hover{color:var(--ink);background:rgba(255,255,255,.045)}
+  .rooms button[aria-selected="true"]{
+    background:#efe7d8;color:#16181d;
+    box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 2px 6px -3px #000;
+  }
+  .controls{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ctl{
+    appearance:none;border:1px solid var(--line);background:#12151b;color:#a8a29a;
+    font:inherit;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;
+    padding:7px 10px;border-radius:7px;cursor:pointer;transition:.16s;
+  }
+  .ctl:hover{border-color:var(--line2);color:var(--ink)}
+  .ctl[data-on="1"]{color:#16181d;background:var(--gold);border-color:var(--gold);font-weight:600}
+
+  /* ---------- stage ---------- */
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start;flex:0 0 auto}
+
+  .scenePanel{
+    display:flex;flex-direction:column;
+    border:1px solid #2a2e37;border-radius:13px;background:#08090c;
+    box-shadow:0 30px 70px -40px #000, inset 0 1px 0 rgba(255,255,255,.045);
+    overflow:hidden;position:relative;
+  }
+  .scene{position:relative;margin:0 auto;width:100%}
+  #sceneCanvas{display:block;width:100%;height:auto;image-rendering:auto}
+  .overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+
+  .tag{
+    position:absolute;transform:translate(-50%,0);
+    font-size:9px;font-weight:600;letter-spacing:.02em;
+    color:rgba(240,232,216,.82);background:rgba(10,11,14,.55);
+    padding:1px 5px;border-radius:4px;white-space:nowrap;
+    border:1px solid rgba(0586,0550,0440,.25);
+  }
+  .bubble{
+    position:absolute;transform:translate(-50%,-100%);
+    max-width:170px;background:#f7efdf;color:#2c261d;
+    font-size:10.5px;font-weight:600;line-height:1.35;letter-spacing:-.01em;
+    padding:5px 8px;border-radius:7px;white-space:normal;text-align:center;
+    box-shadow:0 3px 0 rgba(0,0,0,.28), 0 10px 18px -12px #000;
+    opacity:0;transition:opacity .25s ease;
+  }
+  .bubble::after{
+    content:'';position:absolute;left:50%;transform:translateX(-50%);
+    bottom:-5px;width:0;height:0;
+    border-left:5px solid transparent;border-right:5px solid transparent;
+    border-top:5px solid #f7efdf;
+  }
+  .bubble.show{opacity:1}
+  .bubble.rest{background:#e7eef0;color:#26403c}
+  .bubble.rest::after{border-top-color:#e7eef0}
+
+  .roomLabel{
+    position:absolute;transform:translate(0,0);
+    display:flex;flex-direction:column;gap:1px;
+    padding:3px 7px 4px;border-radius:5px;
+    background:rgba(9,10,13,.52);border:1px solid rgba(255,255,255,.07);
+    backdrop-filter:blur(3px);
+    pointer-events:none;white-space:nowrap;
+  }
+  .roomLabel .kr{font-size:10px;font-weight:700;color:#efe6d5;letter-spacing:-.01em;line-height:1.1}
+  .roomLabel .en{font-family:'IBM Plex Mono',monospace;font-size:6.5px;letter-spacing:.16em;color:#8d877c;line-height:1.2}
+
+  .hint{
+    position:absolute;left:50%;bottom:10px;transform:translateX(-50%);
+    font-size:10px;color:rgba(238,230,214,.42);letter-spacing:.02em;
+    background:rgba(10,11,14,.55);border:1px solid rgba(255,255,255,.055);
+    padding:4px 11px;border-radius:99px;pointer-events:none;white-space:nowrap;
+  }
+  .sceneFoot{
+    display:flex;align-items:center;gap:12px;
+    padding:8px 14px;border-top:1px solid #22262d;background:#0c0e12;
+    font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.1em;
+    color:#6b6963;text-transform:uppercase;
+  }
+  .live{display:flex;align-items:center;gap:6px;color:#9fc0a3}
+  .live i{width:5px;height:5px;border-radius:50%;background:#8fd9a8;box-shadow:0 0 7px #8fd9a8;animation:pulse 2.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .sceneFoot .sp{flex:1}
+  .sceneFoot b{color:#a8a29a;font-weight:500}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    position:relative;display:flex;flex-direction:column;min-height:0;
+    align-self:stretch;
+    border:1px solid var(--line);border-radius:13px;
+    background:linear-gradient(180deg,#15181e 0%,#101318 100%);
+    box-shadow:0 30px 70px -46px #000, inset 0 1px 0 rgba(255,255,255,.035);
+    overflow:hidden;
+  }
+  .sideHead{padding:14px 15px 9px;flex:none;border-bottom:1px solid #20242c}
+  .sideTitle{display:flex;align-items:center;gap:8px}
+  .sideTitle h2{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.02em}
+  .count{
+    font-family:'IBM Plex Mono',monospace;font-size:9px;color:#16181d;background:var(--gold);
+    padding:1px 5px;border-radius:4px;font-weight:500;
+  }
+  .legend{margin-left:auto;display:flex;gap:9px;font-size:9px;color:var(--faint)}
+  .legend span{display:flex;align-items:center;gap:4px}
+  .legend i{width:5px;height:5px;border-radius:50%}
+  .legend .on i{background:#7fd8a8;box-shadow:0 0 5px #7fd8a8}
+  .legend .off i{background:#e8b06a;box-shadow:0 0 5px #e8b06a}
+
+  .staff{list-style:none;margin:0;padding:6px 8px 10px;overflow-y:auto;flex:1;min-height:0}
+  .staff::-webkit-scrollbar{width:6px}
+  .staff::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .row{
+    display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;
+    padding:6px 7px;border-radius:9px;cursor:pointer;
+    border:1px solid transparent;transition:background .15s,border-color .15s,opacity .2s;
+    position:relative;
+  }
+  .row:hover{background:#1b1f27}
+  .row.sel{background:#1f242e;border-color:#39404e}
+  .row.dim{opacity:.38}
+  .row canvas{
+    width:40px;height:46px;display:block;border-radius:6px;
+    border:1px solid #2b303a;background:#0e1014;
+  }
+  .row .nm{font-size:12.5px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:5px}
+  .row .nm em{font-style:normal;font-size:9px;font-weight:500;color:var(--faint);letter-spacing:.02em}
+  .row .rl{font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .st{display:flex;align-items:center;gap:4px;font-size:8.5px;color:#7e7a72;margin-top:3px}
+  .row .st i{width:4px;height:4px;border-radius:50%}
+  .row .st.on i{background:#7fd8a8}
+  .row .st.off i{background:#e8b06a}
+  .mini{
+    appearance:none;border:1px solid #343a46;background:#171b21;color:#b0aaa0;
+    font:inherit;font-size:9px;font-weight:600;padding:4px 6px;border-radius:6px;cursor:pointer;
+    transition:.15s;white-space:nowrap;
+  }
+  .mini:hover{border-color:var(--gold);color:var(--gold)}
+  .mini.rest{border-color:#3d3630;color:#c9a170}
+
+  .sideNote{
+    flex:none;padding:9px 15px 12px;border-top:1px solid #20242c;
+    font-size:9.5px;line-height:1.6;color:#6d6a63;letter-spacing:-.005em;
+  }
+  .sideNote b{color:#a49e93;font-weight:600}
+
+  /* ---------- drawer ---------- */
+  .drawer{
+    position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#181c24 0%,#0f1217 100%);
+    transform:translateX(103%);transition:transform .4s cubic-bezier(.22,.85,.25,1);
+    box-shadow:-24px 0 60px -10px rgba(0,0,0,.75);
+  }
+  .drawer.open{transform:translateX(0)}
+  .dTop{
+    position:relative;padding:16px 16px 13px;flex:none;
+    border-bottom:1px solid #242933;
+    background:radial-gradient(320px 150px at 20% -40%,rgba(232,201,142,.14),transparent 70%);
+  }
+  .close{
+    position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:6px;
+    border:1px solid #313744;background:#191d25;color:#9b958a;cursor:pointer;
+    font-size:11px;line-height:1;display:grid;place-items:center;transition:.15s;
+  }
+  .close:hover{color:var(--ink);border-color:#48505f}
+  .who{display:flex;gap:12px;align-items:flex-start}
+  #bigPortrait{
+    width:64px;height:76px;border-radius:8px;border:1px solid #333a47;
+    background:#0d0f13;flex:none;
+  }
+  .roomChip{
+    display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.06em;
+    color:#cbb98f;background:rgba(232,201,142,.1);border:1px solid rgba(232,201,142,.2);
+    padding:2px 6px;border-radius:4px;margin-bottom:6px;
+  }
+  .who h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .who p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+  .pStat{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:9.5px;color:#8d887e}
+  .pStat i{width:5px;height:5px;border-radius:50%}
+  .pStat.on i{background:#7fd8a8;box-shadow:0 0 6px #7fd8a8}
+  .pStat.off i{background:#e8b06a;box-shadow:0 0 6px #e8b06a}
+
+  .dBody{padding:14px 16px 8px;overflow-y:auto;flex:1;min-height:0}
+  .dBody::-webkit-scrollbar{width:6px}
+  .dBody::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .sect{margin-bottom:13px}
+  .lbl{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.2em;
+    color:#6f6b64;text-transform:uppercase;margin-bottom:6px;
+  }
+  .sect p{margin:0;font-size:11.5px;line-height:1.68;color:#cdc6b8}
+  .promptWrap{position:relative}
+  .promptBox{
+    background:#0a0c10;border:1px solid #262b34;border-radius:8px;
+    padding:9px 10px;max-height:160px;overflow-y:auto;position:relative;
+  }
+  .promptFade{
+    position:absolute;left:1px;right:1px;bottom:1px;height:26px;pointer-events:none;
+    background:linear-gradient(rgba(10,12,16,0),#0a0c10);border-radius:0 0 8px 8px;
+  }
+  .promptBox::-webkit-scrollbar{width:5px}
+  .promptBox::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .promptBox pre{
+    margin:0;font-family:'IBM Plex Mono','D2Coding',monospace;font-size:9.5px;line-height:1.72;
+    color:#a9b8ae;white-space:pre-wrap;word-break:break-word;
+  }
+  .copyBtn,.linkBtn,.toggleBtn{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    width:100%;margin-top:8px;padding:9px 10px;border-radius:8px;cursor:pointer;
+    font:inherit;font-size:11px;font-weight:700;letter-spacing:-.01em;
+    border:1px solid #3a4150;background:#1c2129;color:#d6cfc0;
+    text-decoration:none;transition:.16s;
+  }
+  .copyBtn:hover,.linkBtn:hover{border-color:#5a6478;color:#fff}
+  .copyBtn.done{background:#2c4a3c;border-color:#3f6d56;color:#c7f0d8}
+  .linkBtn{background:#1f232b;border-color:#3a4150;color:#e0d7c5}
+  .linkBtn:hover{border-color:var(--gold);color:var(--gold)}
+  .linkBtn small{font-family:'IBM Plex Mono',monospace;font-size:8px;opacity:.6;letter-spacing:.04em}
+  .linkStack .linkBtn{margin-top:6px}
+  .linkStack .linkBtn.alt{background:#1a1e25;border-color:#333944;color:#cdc6b8}
+  .linkStack .linkBtn.alt:hover{border-color:#5a6478;color:#fff}
+  .dFoot{flex:none;padding:11px 16px 14px;border-top:1px solid #242933;background:#0d1015}
+  .toggleBtn{background:#232935;border-color:#3a4150;margin-top:0}
+  .toggleBtn:hover{border-color:var(--gold);color:var(--gold)}
+  .toggleBtn.back{background:#26362f;border-color:#3d5a4c;color:#bfe6d1}
+
+  /* ---------- command → claude ---------- */
+  #pCmd{
+    display:block;width:100%;height:50px;resize:none;
+    background:#0a0c10;border:1px solid #2b313c;border-radius:8px;
+    padding:8px 10px;color:#e9e2d3;font:inherit;font-size:11.5px;line-height:1.5;
+    letter-spacing:-.01em;transition:border-color .16s,box-shadow .16s;
+  }
+  #pCmd::placeholder{color:#5e5b55}
+  #pCmd:focus{outline:none;border-color:#5a6478;box-shadow:0 0 0 2px rgba(232,201,142,.10)}
+  #pCmd::-webkit-scrollbar{width:5px}
+  #pCmd::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .runBtn{
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    width:100%;margin-top:7px;padding:10px;border-radius:8px;cursor:pointer;
+    font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
+    border:1px solid #7a6136;
+    background:linear-gradient(180deg,#f2ddb4 0%,#e3c088 100%);
+    color:#1a1c21;transition:filter .16s,transform .1s;
+    box-shadow:0 1px 0 rgba(255,255,255,.55) inset, 0 8px 18px -14px #000;
+  }
+  .runBtn:hover{filter:brightness(1.05)}
+  .runBtn:active{transform:translateY(1px)}
+  .runBtn .arw{font-size:10px;opacity:.55}
+  .toast{
+    position:absolute;left:50%;bottom:74px;z-index:8;
+    transform:translate(-50%,10px);opacity:0;pointer-events:none;
+    max-width:calc(100% - 28px);text-align:center;
+    padding:9px 12px;border-radius:8px;
+    background:rgba(24,27,34,.97);border:1px solid rgba(232,201,142,.34);
+    color:#f1e7d3;font-size:10.5px;font-weight:600;line-height:1.45;letter-spacing:-.01em;
+    box-shadow:0 14px 30px -16px #000;
+    transition:opacity .22s ease,transform .22s ease;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- staff edit ---------- */
+  .addBtn{
+    appearance:none;flex:none;margin-left:7px;
+    font:inherit;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.04em;
+    color:#cbb98f;background:rgba(232,201,142,.08);border:1px solid rgba(232,201,142,.24);
+    padding:3px 7px;border-radius:6px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .addBtn:hover{color:#1a1c21;background:var(--gold);border-color:var(--gold)}
+  .editBtn{
+    position:absolute;top:12px;right:44px;height:24px;padding:0 9px;border-radius:6px;
+    border:1px solid #313744;background:#191d25;color:#b4ada1;cursor:pointer;
+    font:inherit;font-size:10px;font-weight:600;transition:.15s;
+  }
+  .editBtn:hover{color:var(--ink);border-color:#48505f}
+  .resetLink{
+    appearance:none;border:0;background:none;padding:0;margin-top:6px;
+    font:inherit;font-family:'Pretendard',sans-serif;font-size:9px;color:#5f5c56;
+    text-decoration:underline;text-underline-offset:2px;cursor:pointer;
+  }
+  .resetLink:hover{color:#a8a29a}
+
+  /* ---------- editor modal ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:60;display:none;
+    align-items:center;justify-content:center;padding:18px;
+    background:rgba(5,7,10,.72);backdrop-filter:blur(6px);
+  }
+  .modal.open{display:flex}
+  .modalCard{
+    color-scheme:dark;
+    width:min(432px,100%);max-height:min(88vh,780px);display:flex;flex-direction:column;
+    border:1px solid #2f3644;border-radius:14px;overflow:hidden;
+    background:linear-gradient(180deg,#1a1f27 0%,#111419 100%);
+    box-shadow:0 40px 90px -30px #000, inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .edHead{
+    position:relative;flex:none;padding:15px 16px 12px;border-bottom:1px solid #242a34;
+    background:radial-gradient(300px 130px at 16% -50%,rgba(232,201,142,.14),transparent 70%);
+  }
+  .edHead h3{margin:0;font-size:14px;font-weight:800;letter-spacing:-.01em}
+  .edHead p{margin:4px 0 0;font-size:9.5px;color:#7d786f;letter-spacing:-.005em}
+  .edBody{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 4px}
+  .edBody::-webkit-scrollbar{width:6px}
+  .edBody::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .f{display:block;margin-bottom:11px}
+  .f > span{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.18em;
+    color:#726e67;text-transform:uppercase;margin-bottom:5px;
+  }
+  .fRow2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .fRow2 .f{margin-bottom:11px}
+  .f input,.f select,.f textarea{
+    display:block;width:100%;background:#0a0c10;border:1px solid #2b313c;border-radius:7px;
+    padding:8px 9px;color:#e8e1d2;font:inherit;font-size:11.5px;line-height:1.5;
+    letter-spacing:-.005em;transition:border-color .15s;
+  }
+  .f input::placeholder,.f textarea::placeholder{color:#57544e}
+  .f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:#6a7286}
+  .f textarea{resize:vertical;min-height:118px;max-height:220px;line-height:1.62;font-size:10.5px;font-family:'IBM Plex Mono','Pretendard',monospace}
+  .f textarea::-webkit-scrollbar{width:5px}
+  .f textarea::-webkit-scrollbar-thumb{background:#2b303a;border-radius:3px}
+  .linkRow{display:grid;grid-template-columns:104px 1fr;gap:6px;margin-bottom:6px}
+  .linkRow input{font-size:10.5px}
+  .swRow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .swRow em{font-style:normal;font-size:9px;color:#6f6b64;width:24px;flex:none}
+  .swatches{display:flex;gap:6px;flex-wrap:wrap}
+  .sw{width:20px;height:20px;padding:0;border-radius:6px;border:1px solid rgba(255,255,255,.18);cursor:pointer}
+  .sw[aria-checked="true"]{box-shadow:0 0 0 2px #14181f,0 0 0 3px var(--gold)}
+  .edFoot{display:flex;align-items:center;gap:7px;flex:none;padding:11px 16px 13px;border-top:1px solid #242a34;background:#0d1015}
+  .edFoot .sp{flex:1}
+  .ghostBtn{
+    appearance:none;font:inherit;font-size:11px;font-weight:700;padding:9px 13px;border-radius:8px;
+    border:1px solid #3a4150;background:#1c2129;color:#cfc8ba;cursor:pointer;transition:.15s;
+  }
+  .ghostBtn:hover{border-color:#5a6478;color:#fff}
+  .delBtn{
+    appearance:none;font:inherit;font-size:11px;font-weight:700;padding:9px 12px;border-radius:8px;
+    border:1px solid #4a3030;background:#1e1618;color:#c98b7e;cursor:pointer;transition:.15s;
+  }
+  .delBtn:hover{border-color:#7a4640;color:#f0b3a6}
+  .delBtn[hidden]{display:none}
+  .saveBtn{width:auto;margin-top:0;padding:9px 18px;font-size:11px}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1080px){
+    .app{padding:14px 14px 18px}
+    .stage{grid-template-columns:1fr}
+    .sidebar{min-height:340px}
+    h1{font-size:18px}
+    .topbar{gap:12px}
+    .rooms{order:2;width:100%;overflow-x:auto}
+    .controls{order:3}
+    .hint{display:none}
+  }
+  @media (max-width:760px){
+    .tag,.bubble{display:none}
+  }
+  @media (max-width:560px){
+    .rooms button{padding:7px 9px;font-size:11.5px}
+    .kicker{display:none}
+    .topbar{gap:8px}
+    .controls{width:100%}
+    .ctl{flex:1;text-align:center}
+  }
+
+  /* ---------- 체험판 배너 ---------- */
+  .banner{
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:14px 18px;border-radius:13px;
+    border:1px solid #3b3323;
+    background:
+      radial-gradient(560px 160px at 8% 0%, rgba(232,201,142,.14), transparent 70%),
+      linear-gradient(100deg, rgba(232,201,142,.07), rgba(207,125,92,.05) 48%, rgba(18,21,27,.55));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 18px 40px -34px #000;
+  }
+  .bnLeft{min-width:0;flex:1 1 340px}
+  .bnBadge{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:.22em;
+    color:#16181d;background:var(--gold);border-radius:4px;padding:2px 6px;font-weight:600;
+  }
+  .bnTitle{
+    margin:8px 0 0;font-family:'Gowun Batang',serif;font-weight:700;
+    font-size:16.5px;line-height:1.4;letter-spacing:-.01em;color:#f4ecdd;
+  }
+  .bnTitle b{color:var(--gold);font-weight:700}
+  .bnSub{margin:5px 0 0;font-size:11.5px;line-height:1.6;color:#9b958a;letter-spacing:-.01em}
+  .bnCtas{display:flex;flex-direction:column;gap:7px;flex:0 1 auto;min-width:0}
+  .cta{
+    display:block;text-decoration:none;text-align:center;white-space:nowrap;
+    font-size:12px;font-weight:600;letter-spacing:-.01em;
+    padding:10px 14px;border-radius:9px;border:1px solid #3a4150;
+    color:#e9e2d6;background:#191d25;transition:.16s;
+  }
+  .cta:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-1px)}
+  .cta.primary{
+    border-color:#c9a86e;color:#1b1d22;
+    background:linear-gradient(180deg,#f2ddb4 0%,#e3c088 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 8px 18px -14px #000;
+  }
+  .cta.primary:hover{color:#14161a;filter:brightness(1.05);transform:translateY(-1px)}
+  .cta small{display:block;margin-top:2px;font-size:9px;font-weight:500;opacity:.75;letter-spacing:0}
+  @media (max-width:900px){
+    .banner{padding:13px 14px;gap:12px}
+    .bnCtas{flex:1 1 100%}
+    .cta{white-space:normal}
+  }
+
+  /* ---------- drawer promo ---------- */
+  .sect.promo{
+    margin:2px 0 13px;padding:12px 0 0;border-top:1px solid #262b34;
+  }
+  .promoCtas{display:flex;flex-direction:column;gap:6px}
+  .promoCtas .cta{font-size:11.5px;padding:9px 10px;border-radius:8px;white-space:normal}
+  .promoNote{margin:8px 0 0 !important;font-size:10px !important;line-height:1.6 !important;color:#7f7a71 !important}
+  .promoNote a{color:#cbb98f;text-decoration:none;border-bottom:1px solid rgba(203,185,143,.35)}
+  .promoNote a:hover{color:var(--gold)}
+
+  /* footer */
+  .pageFoot{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:2px 2px 0;font-family:'IBM Plex Mono',monospace;
+    font-size:8.5px;letter-spacing:.14em;color:#4f4d48;text-transform:uppercase;
+  }
+  .pageFoot b{color:#7a766e;font-weight:500}
+  .pageFoot .sp{flex:1}
+  .pageFoot .sep{color:#33302c}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 11 11" shape-rendering="crispEdges">
+          <rect x="0" y="0" width="11" height="11" fill="#20242c"/>
+          <rect x="1" y="1" width="9" height="9" fill="#2f3b36"/>
+          <rect x="1" y="1" width="9" height="1" fill="#4a5a52"/>
+          <rect x="2" y="2" width="3" height="3" fill="#ffd79a"/>
+          <rect x="2" y="2" width="3" height="1" fill="#fff0cc"/>
+          <rect x="6" y="2" width="3" height="1" fill="#8fd9c4"/>
+          <rect x="6" y="4" width="2" height="1" fill="#8fd9c4"/>
+          <rect x="2" y="6" width="7" height="3" fill="#8a5a34"/>
+          <rect x="2" y="6" width="7" height="1" fill="#a97245"/>
+          <rect x="3" y="7" width="2" height="1" fill="#e8c98e"/>
+          <rect x="6" y="7" width="2" height="1" fill="#c9705a"/>
+        </svg>
+      </div>
+      <div>
+        <h1>AI 오피스 <span class="dot">·</span> 체험판</h1>
+        <p class="kicker">FRAME LEARNING LAB &nbsp;·&nbsp; <b>8명의 동료가 일하는 중</b></p>
+      </div>
+    </div>
+
+    <nav class="rooms" id="roomTabs" role="tablist" aria-label="방 전환">
+      <button role="tab" data-room="all" aria-selected="true">전체 보기</button>
+      <button role="tab" data-room="A" aria-selected="false">수업·교재실</button>
+      <button role="tab" data-room="C" aria-selected="false">리포트·상담실</button>
+      <button role="tab" data-room="B" aria-selected="false">휴게실</button>
+      <button role="tab" data-room="D" aria-selected="false">플레이룸</button>
+    </nav>
+
+    <div class="controls">
+      <button class="ctl" id="speedBtn" title="배속">1x</button>
+      <button class="ctl" id="sfxBtn" title="효과음">SFX OFF</button>
+    </div>
+  </header>
+
+  <section class="banner" aria-label="체험판 안내와 도구 링크">
+    <div class="bnLeft">
+      <span class="bnBadge">FREE DEMO</span>
+      <p class="bnTitle">14년 차 영어학원 원장의 <b>AI 오피스 체험판</b></p>
+      <p class="bnSub">아래 8명의 AI 동료를 클릭하면 학원 운영에 실제로 쓰는 프롬프트가 열립니다. 복사해서 그대로 쓰세요. 동료를 눌러 이름·하는 일·프롬프트를 내 학원에 맞게 고칠 수도 있습니다.</p>
+    </div>
+    <div class="bnCtas">
+      <a class="cta primary" href="https://is.gd/epl_naesin" target="_blank" rel="noopener">🎁 내신 변형문제 빌더 · 1세트 무료 체험하기</a>
+      <a class="cta" href="https://litt.ly/eplenglish" target="_blank" rel="noopener">🔥 Frame Learning Lab 전체 도구 &amp; 이용권 보기</a>
+    </div>
+  </section>
+
+  <main class="stage">
+    <section class="scenePanel">
+      <div class="scene" id="scene">
+        <canvas id="sceneCanvas" width="1440" height="900" aria-label="AI 오피스 체험판"></canvas>
+        <div class="overlay" id="overlay"></div>
+        <div class="hint">캐릭터를 클릭하면 클로드 실행 · 프롬프트 · 링크가 열립니다</div>
+      </div>
+      <div class="sceneFoot">
+        <span class="live"><i></i>LIVE</span>
+        <span id="footStat">WORKING 7 · RESTING 1</span>
+        <span class="sp"></span>
+        <span>FRAME · <b>PIXEL OFFICE</b> DEMO</span>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="sideHead">
+        <div class="sideTitle">
+          <h2>AI 동료들</h2>
+          <span class="count" id="staffCount">8</span>
+          <div class="legend">
+            <span class="on"><i></i>작업 중</span>
+            <span class="off"><i></i>휴식 중</span>
+          </div>
+          <button class="addBtn" id="addBtn" title="새 동료 추가">+ 추가</button>
+        </div>
+      </div>
+      <ul class="staff" id="staffList"></ul>
+      <div class="sideNote">동료를 누르면 <b>하는 일 · 프롬프트 · 링크</b>가 열립니다.<br>상단 <b>+ 추가</b>·패널의 <b>수정</b>으로 내 학원에 맞게 바꿀 수 있어요.<br><button class="resetLink" id="resetBtn">기본값 초기화</button></div>
+
+      <div class="drawer" id="drawer" aria-hidden="true">
+        <div class="dTop">
+          <button class="close" id="closeDrawer" aria-label="닫기">✕</button>
+          <button class="editBtn" id="editBtn" title="이 동료 정보 고치기">수정</button>
+          <div class="who">
+            <canvas id="bigPortrait" width="128" height="152"></canvas>
+            <div>
+              <span class="roomChip" id="pRoom">수업·교재실</span>
+              <h3 id="pName">아린</h3>
+              <p id="pRole">커리큘럼 AI</p>
+              <div class="pStat on" id="pStat"><i></i><span>작업 중</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="dBody">
+          <div class="sect">
+            <span class="lbl">지금 하는 일</span>
+            <p id="pDo"></p>
+          </div>
+          <div class="sect">
+            <span class="lbl">클로드로 시키기</span>
+            <textarea id="pCmd" rows="2" aria-label="클로드로 보낼 명령어"></textarea>
+            <button class="runBtn" id="runBtn" aria-label="클로드로 바로 실행">클로드로 바로 실행 <span class="arw">↗</span></button>
+          </div>
+          <div class="sect">
+            <span class="lbl">실전 프롬프트 · 복사해서 쓰세요</span>
+            <div class="promptWrap">
+              <div class="promptBox"><pre id="pPrompt"></pre></div>
+              <span class="promptFade"></span>
+            </div>
+            <button class="copyBtn" id="copyBtn">프롬프트 복사</button>
+          </div>
+          <div class="sect" id="linkSect">
+            <span class="lbl">바로 열기 · 원스톱</span>
+            <div class="linkStack" id="pLinks"></div>
+          </div>
+          <div class="sect promo">
+            <span class="lbl">이 프롬프트가 유용했다면</span>
+            <div class="promoCtas">
+              <a class="cta primary" href="https://is.gd/epl_naesin" target="_blank" rel="noopener">🎁 내신 변형문제 빌더 · 1세트 무료</a>
+              <a class="cta" href="https://litt.ly/eplenglish" target="_blank" rel="noopener">🔥 전체 도구 &amp; 이용권 보기</a>
+            </div>
+            <p class="promoNote">AI 오피스를 학원에 맞게 세팅하는 방법은 인스타그램 <a href="https://www.instagram.com/ahyoung.notes/" target="_blank" rel="noopener">@ahyoung.notes</a> 프로필 링크에서 안내합니다.</p>
+          </div>
+        </div>
+        <div class="dFoot">
+          <button class="toggleBtn" id="pToggle">휴게실로 보내기</button>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="pageFoot">
+    <span>FRAME LEARNING LAB · <b>AI OFFICE DEMO</b></span>
+    <span class="sep">/</span>
+    <span>14년 차 영어학원 원장의 AI 워크스페이스</span>
+    <span class="sp"></span>
+    <span><a href="https://www.instagram.com/ahyoung.notes/" target="_blank" rel="noopener" style="color:#7a766e;text-decoration:none">@ahyoung.notes</a></span>
+    <span class="sep">/</span>
+    <span><b>PIXEL OFFICE</b></span>
+  </footer>
+</div>
+
+<div class="modal" id="editor" aria-hidden="true">
+  <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <div class="edHead">
+      <button class="close" id="edClose" aria-label="닫기">✕</button>
+      <h3 id="edTitle">동료 수정</h3>
+      <p id="edSub">고친 내용은 바로 저장되고, 새로고침해도 유지됩니다.</p>
+    </div>
+    <div class="edBody">
+      <div class="fRow2">
+        <label class="f"><span>이름</span><input id="edName" maxlength="12" placeholder="예: 하윤" /></label>
+        <label class="f"><span>역할</span><input id="edTag" maxlength="20" placeholder="예: 학부모 CS AI" /></label>
+      </div>
+      <label class="f"><span>배치할 방</span>
+        <select id="edRoom">
+          <option value="A">수업·교재실</option>
+          <option value="C">리포트·상담실</option>
+          <option value="B">휴게실</option>
+          <option value="D">플레이룸</option>
+        </select>
+      </label>
+      <label class="f"><span>지금 하는 일</span><input id="edDo" maxlength="60" placeholder="예: 12월 교습비 안내문 작성" /></label>
+      <label class="f"><span>실전 프롬프트</span><textarea id="edPrompt" rows="5" placeholder="클로드로 넘길 프롬프트"></textarea></label>
+      <div class="f">
+        <span>바로 열기 링크 · 최대 2개</span>
+        <div class="linkRow"><input id="edL1" maxlength="16" placeholder="이름" /><input id="edU1" placeholder="https://" /></div>
+        <div class="linkRow"><input id="edL2" maxlength="16" placeholder="이름" /><input id="edU2" placeholder="https://" /></div>
+      </div>
+      <div class="f">
+        <span>헤어 · 옷 색상</span>
+        <div class="swRow"><em>헤어</em><div class="swatches" id="swHair"></div></div>
+        <div class="swRow"><em>옷</em><div class="swatches" id="swSuit"></div></div>
+      </div>
+    </div>
+    <div class="edFoot">
+      <button class="delBtn" id="edDelete" hidden>삭제</button>
+      <span class="sp"></span>
+      <button class="ghostBtn" id="edCancel">취소</button>
+      <button class="runBtn saveBtn" id="edSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   AI 오피스 체험판 — high-resolution office engine
+   logical space 1440 × 900 · device-pixel-ratio aware
+   ========================================================= */
+const cv = document.getElementById('sceneCanvas');
+let ctx = cv.getContext('2d', { alpha: false });
+const W = 1440, H = 900;
+let K = 1;                       // backing pixels per logical unit
+
+function resizeCanvas() {
+  const rect = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const cssW = Math.max(320, rect.width || W);
+  K = (cssW * dpr) / W;
+  const bw = Math.max(1, Math.round(W * K));
+  const bh = Math.max(1, Math.round(H * K));
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+}
+
+/* ---------- tiny helpers ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const TAU = Math.PI * 2;
+const hash = n => { n = (n << 13) ^ n; return ((n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff) / 0x7fffffff; };
+
+function rr(x, y, w, h, r) {                       // rounded-rect path
+  const rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+const fRect = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+const fRR = (x, y, w, h, r, c) => { rr(x, y, w, h, r); ctx.fillStyle = c; ctx.fill(); };
+const fEll = (cx, cy, rx, ry, c) => { ctx.beginPath(); ctx.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), 0, 0, TAU); ctx.fillStyle = c; ctx.fill(); };
+const fCirc = (cx, cy, r, c) => fEll(cx, cy, r, r, c);
+const fPoly = (pts, c) => {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath(); ctx.fillStyle = c; ctx.fill();
+};
+const line = (x1, y1, x2, y2, c, lw) => {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = c; ctx.lineWidth = lw || 1; ctx.lineCap = 'round'; ctx.stroke();
+};
+const strokeNow = (c, lw) => { ctx.strokeStyle = c; ctx.lineWidth = lw || 1; ctx.stroke(); };
+
+/* ---------- colour ---------- */
+function hx(c) {
+  c = c.replace('#', '');
+  if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+  return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+}
+const rgb = a => 'rgb(' + a[0] + ',' + a[1] + ',' + a[2] + ')';
+function mix(c1, c2, t) {
+  const a = hx(c1), b = hx(c2);
+  return rgb([0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t)));
+}
+function shade(c, amt) {              // amt > 0 lighten, < 0 darken
+  const a = hx(c);
+  const f = v => clamp(Math.round(amt > 0 ? v + (255 - v) * amt : v * (1 + amt)), 0, 255);
+  return rgb(a.map(f));
+}
+function alpha(c, a) { const v = hx(c); return `rgba(${v[0]},${v[1]},${v[2]},${a})`; }
+
+/* ---------- cached gradients (static geometry only) ---------- */
+const _gc = new Map();
+function lg(x0, y0, x1, y1, stops) {
+  const key = x0 + '|' + y0 + '|' + x1 + '|' + y1 + '|' + stops.join(';');
+  let g = _gc.get(key);
+  if (!g) {
+    g = ctx.createLinearGradient(x0, y0, x1, y1);
+    for (let i = 0; i < stops.length; i += 2) g.addColorStop(stops[i], stops[i + 1]);
+    _gc.set(key, g);
+  }
+  return g;
+}
+const _glowSprites = new Map();
+function glowSprite(rgbStr) {
+  let c = _glowSprites.get(rgbStr);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    grd.addColorStop(0, `rgba(${rgbStr},1)`);
+    grd.addColorStop(0.42, `rgba(${rgbStr},0.42)`);
+    grd.addColorStop(1, `rgba(${rgbStr},0)`);
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 128, 128);
+    _glowSprites.set(rgbStr, c);
+  }
+  return c;
+}
+function glow(x, y, rad, rgbStr, a) {
+  if (a <= 0.002) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha *= a;
+  ctx.drawImage(glowSprite(rgbStr), x - rad, y - rad, rad * 2, rad * 2);
+  ctx.restore();
+}
+function softShadow(x, y, rx, ry, a) {
+  const g = ctx.createRadialGradient(x, y, 1, x, y, Math.max(rx, ry));
+  g.addColorStop(0, `rgba(0,0,0,${a})`);
+  g.addColorStop(0.55, `rgba(0,0,0,${a * 0.55})`);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(1, ry / rx);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- text ---------- */
+const FONT = "'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+const MONO = "'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace";
+function txt(s, x, y, size, color, o) {
+  o = o || {};
+  const fam = o.mono ? MONO : FONT;
+  ctx.font = `${o.weight || 600} ${size}px ${fam}`;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  ctx.fillStyle = color;
+  if (o.spacing) {
+    const sp = o.spacing * size;
+    const chars = [...String(s)];
+    let tot = 0;
+    for (const ch of chars) tot += ctx.measureText(ch).width + sp;
+    tot -= sp;
+    let cx = o.align === 'center' ? x - tot / 2 : (o.align === 'right' ? x - tot : x);
+    const prev = ctx.textAlign; ctx.textAlign = 'left';
+    for (const ch of chars) { ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + sp; }
+    ctx.textAlign = prev;
+    return tot;
+  }
+  ctx.fillText(s, x, y);
+  return ctx.measureText(s).width;
+}
+/* =========================================================
+   PROPS — furniture & decor (smooth vector, warm 16-bit feel)
+   ========================================================= */
+const INK = 'rgba(48,30,18,.55)';
+
+function woodFloor(x, y, w, h, pal, seed) {
+  const rowH = 27;
+  const tones = [pal.floor1, pal.floor2, pal.floor3];
+  const g = lg(0, y, 0, y + h, [0, alpha('#000000', 0.16), 0.14, alpha('#000000', 0), 1, alpha('#000000', 0.10)]);
+  let row = 0;
+  for (let ry = y; ry < y + h; ry += rowH, row++) {
+    // stagger plank joints
+    let px = x - ((row % 2) ? 46 : 8) - hash(row * 13 + seed) * 40;
+    let i = 0;
+    while (px < x + w) {
+      const pw = 88 + hash(row * 31 + i * 7 + seed) * 78;
+      const cx0 = Math.max(px, x), cx1 = Math.min(px + pw, x + w);
+      if (cx1 > cx0) {
+        const t = tones[Math.floor(hash(row * 7 + i * 17 + seed) * 3) % 3];
+        ctx.fillStyle = t;
+        ctx.fillRect(cx0, ry, cx1 - cx0, Math.min(rowH, y + h - ry));
+        // top highlight of plank
+        ctx.fillStyle = alpha('#ffffff', 0.055);
+        ctx.fillRect(cx0, ry, cx1 - cx0, 1.2);
+        // seam
+        if (px >= x) {
+          ctx.fillStyle = alpha(pal.seam, 0.55);
+          ctx.fillRect(px, ry, 1.4, Math.min(rowH, y + h - ry));
+        }
+        // grain
+        const gn = 2 + Math.floor(hash(px + row) * 2.4);
+        for (let k = 0; k < gn; k++) {
+          const gx = cx0 + 8 + hash(px * 3 + k * 11 + row) * (cx1 - cx0 - 16);
+          const gy = ry + 5 + hash(px + k * 5) * (rowH - 10);
+          ctx.strokeStyle = alpha(pal.seam, 0.16 + hash(k + px) * 0.12);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.quadraticCurveTo(gx + 9, gy - 1.4, gx + 20 + hash(gx) * 14, gy + 0.6);
+          ctx.stroke();
+        }
+      }
+      px += pw;
+      i++;
+    }
+    // row seam
+    ctx.fillStyle = alpha(pal.seam, 0.42);
+    ctx.fillRect(x, ry, w, 1.2);
+  }
+  // global floor shading
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  // ambient occlusion from the back wall
+  ctx.fillStyle = lg(0, y, 0, y + 42, [0, 'rgba(24,14,8,.34)', 1, 'rgba(24,14,8,0)']);
+  ctx.fillRect(x, y, w, 46);
+  // side occlusion
+  ctx.fillStyle = lg(x, 0, x + 34, 0, [0, 'rgba(20,12,6,.32)', 1, 'rgba(20,12,6,0)']);
+  ctx.fillRect(x, y, 34, h);
+  ctx.fillStyle = lg(x + w, 0, x + w - 34, 0, [0, 'rgba(20,12,6,.32)', 1, 'rgba(20,12,6,0)']);
+  ctx.fillRect(x + w - 34, y, 34, h);
+}
+
+function wallPanel(x, y, w, h, pal) {
+  // upper plaster wall
+  ctx.fillStyle = lg(0, y, 0, y + h, [0, shade(pal.wall, 0.10), 0.55, pal.wall, 1, shade(pal.wall, -0.12)]);
+  ctx.fillRect(x, y, w, h);
+  // faint vertical wallpaper rhythm
+  for (let i = 6; i < w; i += 26) {
+    ctx.fillStyle = alpha('#ffffff', 0.022);
+    ctx.fillRect(x + i, y, 7, h);
+  }
+  // soft light from the ceiling
+  ctx.fillStyle = lg(0, y, 0, y + 70, [0, 'rgba(255,241,214,.13)', 1, 'rgba(255,241,214,0)']);
+  ctx.fillRect(x, y, w, 70);
+  // chair rail
+  const railY = y + h - 26;
+  ctx.fillStyle = alpha('#2a1a10', 0.25);
+  ctx.fillRect(x, railY - 2, w, 3);
+  ctx.fillStyle = pal.trim;
+  ctx.fillRect(x, railY, w, 7);
+  ctx.fillStyle = shade(pal.trim, 0.22);
+  ctx.fillRect(x, railY, w, 2);
+  // wainscot below rail
+  ctx.fillStyle = lg(0, railY + 7, 0, y + h, [0, shade(pal.trim, -0.36), 1, shade(pal.trim, -0.48)]);
+  ctx.fillRect(x, railY + 7, w, h - (railY - y) - 7);
+  for (let i = x + 10; i < x + w; i += 44) {
+    ctx.fillStyle = alpha('#000000', 0.14);
+    ctx.fillRect(i, railY + 12, 1.4, h - (railY - y) - 20);
+    ctx.fillStyle = alpha('#ffffff', 0.05);
+    ctx.fillRect(i + 2, railY + 12, 1.4, h - (railY - y) - 20);
+  }
+  // skirting board
+  ctx.fillStyle = shade(pal.trim, -0.22);
+  ctx.fillRect(x, y + h - 11, w, 11);
+  ctx.fillStyle = shade(pal.trim, 0.05);
+  ctx.fillRect(x, y + h - 11, w, 2.5);
+  ctx.fillStyle = 'rgba(30,16,8,.35)';
+  ctx.fillRect(x, y + h - 1.5, w, 1.5);
+}
+
+function roomShell(r) {
+  const { x, y, w, h } = r, pal = r.pal, WH = r.wallH;
+  // outer shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.62)';
+  ctx.shadowBlur = 34; ctx.shadowOffsetY = 16;
+  fRR(x, y, w, h, 9, '#0f0c09');
+  ctx.restore();
+  // wooden frame
+  fRR(x - 8, y - 8, w + 16, h + 16, 12, '#2f2116');
+  fRR(x - 6, y - 6, w + 12, h + 12, 11, '#4d3725');
+  fRR(x - 5, y - 5, w + 10, h + 10, 10, '#6a4c31');
+  ctx.fillStyle = alpha('#ffffff', 0.10);
+  rr(x - 5, y - 5, w + 10, 3, 2); ctx.fill();
+  ctx.fillStyle = alpha('#000000', 0.28);
+  rr(x - 4, y + h, w + 8, 4, 2); ctx.fill();
+
+  ctx.save();
+  rr(x, y, w, h, 5); ctx.clip();
+  wallPanel(x, y, w, WH, pal);
+  woodFloor(x, y + WH, w, h - WH, pal, r.seed || 3);
+  ctx.restore();
+
+  // inner rim light
+  ctx.strokeStyle = alpha('#ffe6bd', 0.14);
+  ctx.lineWidth = 1.6;
+  rr(x + 0.8, y + 0.8, w - 1.6, h - 1.6, 5); ctx.stroke();
+}
+
+/* ---------- 창밖: 한강 야경 ---------- */
+function riverView(x, y, w, h) {
+  const hor = y + h * 0.615;                       // 강 건너 수평선
+  // 하늘
+  ctx.fillStyle = lg(0, y, 0, hor, [0, '#070c1c', 0.34, '#0d1630', 0.66, '#1a2748', 0.88, '#2c3a58', 1, '#4a4760']);
+  ctx.fillRect(x, y, w, hor - y);
+  // 별
+  for (let i = 0; i < Math.round(w / 8); i++) {
+    const sx = x + hash(i * 17 + 5) * w;
+    const sy = y + hash(i * 29 + 11) * (hor - y) * 0.84;
+    ctx.fillStyle = 'rgba(222,232,255,' + (0.16 + hash(i * 7) * 0.5).toFixed(3) + ')';
+    ctx.fillRect(sx, sy, 1.3, 1.3);
+  }
+  // 달
+  const mx = x + w * 0.785, my = y + h * 0.185, mr = Math.max(3.2, Math.min(w, h) * 0.05);
+  glow(mx, my, mr * 7, '255,232,190', 0.26);
+  fCirc(mx, my, mr, '#f8efd0');
+  fCirc(mx - mr * 0.3, my - mr * 0.32, mr * 0.42, '#fffdf2');
+
+  // 건너편 스카이라인
+  const n = Math.max(10, Math.round(w / 9));
+  for (let i = 0; i < n; i++) {
+    const bx = x + (i / n) * w;
+    const bh = h * 0.05 + hash(i * 13 + 3) * h * 0.085;
+    const bw = w / n - 0.8;
+    ctx.fillStyle = i % 3 ? '#0e1830' : '#121d38';
+    ctx.fillRect(bx, hor - bh, bw, bh + 1);
+    if (hash(i * 5 + 1) > 0.45) {
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = 'rgba(255,206,146,' + (0.2 + hash(i * 3 + k) * 0.34).toFixed(3) + ')';
+        ctx.fillRect(bx + 1 + hash(i + k) * Math.max(1, bw - 3), hor - bh + 2.5 + k * 3, 1.3, 1.3);
+      }
+    }
+  }
+  // 남산타워 실루엣
+  const tx = x + w * 0.175, th = h * 0.36;
+  ctx.fillStyle = '#0a1220';
+  ctx.beginPath();
+  ctx.moveTo(tx - 26, hor);
+  ctx.quadraticCurveTo(tx - 8, hor - th * 0.34, tx - 1.4, hor - th * 0.6);
+  ctx.quadraticCurveTo(tx + 9, hor - th * 0.33, tx + 27, hor);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#0e1a2e';
+  ctx.fillRect(tx - 1.4, hor - th * 0.9, 2.8, th * 0.32);
+  fRR(tx - 4.4, hor - th * 0.93, 8.8, 4.4, 1.5, '#111e34');
+  ctx.fillRect(tx - 0.7, hor - th * 1.12, 1.4, th * 0.2);
+  fCirc(tx, hor - th * 1.14, 1.1, '#e2575c');
+  glow(tx, hor - th * 1.14, 9, '255,96,92', 0.5);
+
+  // 한강 물
+  ctx.fillStyle = lg(0, hor, 0, y + h, [0, '#223454', 0.35, '#16233c', 1, '#0a1322']);
+  ctx.fillRect(x, hor, w, y + h - hor);
+  // 도시 불빛이 물에 번지는 띄
+  ctx.fillStyle = lg(0, hor - 6, 0, hor + 10, [0, 'rgba(255,190,130,0)', 0.5, 'rgba(255,196,140,.28)', 1, 'rgba(255,180,120,0)']);
+  ctx.fillRect(x, hor - 6, w, 16);
+  // 잔물결 (정적 베이스)
+  for (let i = 0; i < Math.round(w / 5); i++) {
+    const rx = x + hash(i * 7 + 2) * w;
+    const ry = hor + 3 + hash(i * 11 + 5) * (y + h - hor - 6);
+    ctx.fillStyle = 'rgba(178,204,236,' + (0.05 + hash(i * 3) * 0.10).toFixed(3) + ')';
+    ctx.fillRect(rx, ry, 3 + hash(i) * 8, 1);
+  }
+  // 달빛 길
+  ctx.fillStyle = lg(mx - mr * 2.6, 0, mx + mr * 2.6, 0, [0, 'rgba(248,238,208,0)', 0.5, 'rgba(248,238,208,.18)', 1, 'rgba(248,238,208,0)']);
+  ctx.fillRect(mx - mr * 2.6, hor, mr * 5.2, y + h - hor);
+  for (let i = 0; i < 9; i++) {
+    const yy = hor + 4 + i * ((y + h - hor - 8) / 9);
+    const ww = mr * (1.4 + hash(i * 5) * 2.4);
+    ctx.fillStyle = 'rgba(248,238,208,' + (0.06 + hash(i * 9) * 0.13).toFixed(3) + ')';
+    ctx.fillRect(mx - ww / 2, yy, ww, 1.2);
+  }
+
+  // 한강 대교
+  const by = hor + h * 0.058;
+  const bh = Math.max(5, h * 0.072);
+  const seg = Math.max(11, w / 15);
+  fRect(x - 4, by, w + 8, 3.6, '#141e33');
+  fRect(x - 4, by + 3.6, w + 8, 1.2, 'rgba(255,215,160,.20)');
+  ctx.strokeStyle = 'rgba(26,38,58,.95)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let bx = x; bx <= x + w; bx += seg) {
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx, by - bh);
+  }
+  for (let bx = x; bx + seg <= x + w; bx += seg) {
+    ctx.moveTo(bx, by); ctx.lineTo(bx + seg, by - bh);
+    ctx.moveTo(bx, by - bh); ctx.lineTo(bx + seg, by);
+  }
+  ctx.stroke();
+  fRect(x, by - bh, w, 1.5, '#1c2942');
+  for (let lx = x + 3; lx < x + w; lx += 10) {
+    fCirc(lx, by - bh - 1.1, 1, '#ffd9a4');
+    glow(lx, by - bh - 1.1, 5, '255,206,140', 0.26);
+    // 물에 비친 다리 불빛
+    ctx.fillStyle = 'rgba(255,206,140,' + (0.08 + hash(lx) * 0.10).toFixed(3) + ')';
+    ctx.fillRect(lx - 0.5, by + 4.4, 1.6, h * 0.10);
+  }
+  for (let px = x + w * 0.14; px < x + w - 4; px += w * 0.28) {
+    fRect(px, by + 3.6, 2.6, h * 0.11, '#0d1626');
+  }
+  // 유람선
+  const bx2 = x + w * 0.63, by2 = hor + h * 0.29;
+  fPoly([[bx2 - 8, by2], [bx2 + 8, by2], [bx2 + 5.6, by2 + 3], [bx2 - 5.6, by2 + 3]], '#0a1322');
+  fRect(bx2 - 3.2, by2 - 3, 6.4, 3, '#0e1a2c');
+  fCirc(bx2, by2 - 4, 1, 'rgba(255,238,200,.95)');
+  glow(bx2, by2 - 4, 6, '255,220,160', 0.3);
+  ctx.fillStyle = 'rgba(190,214,240,.10)';
+  ctx.fillRect(bx2 + 8, by2 + 1, 20, 1);
+}
+
+/* ---------- windows ---------- */
+function windowPanes(x, y, w, h, t, o) {
+  o = o || {};
+  const frame = o.frame || '#7a5733';
+  softShadow(x + w / 2, y + h + 8, w * 0.6, 9, 0.16);
+  // outer frame
+  fRR(x - 7, y - 7, w + 14, h + 14, 6, shade(frame, -0.28));
+  fRR(x - 5, y - 5, w + 10, h + 10, 5, frame);
+  fRR(x - 3, y - 3, w + 6, h + 6, 4, shade(frame, 0.16));
+  // glass
+  ctx.save();
+  rr(x, y, w, h, 2); ctx.clip();
+  riverView(x, y, w, h);
+  // glass sheen
+  ctx.fillStyle = lg(x, y, x + w * 0.7, y + h, [0, 'rgba(255,255,255,.09)', 0.4, 'rgba(255,255,255,.02)', 1, 'rgba(255,255,255,0)']);
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  regWindow(x, y, w, h, o.cols || 2, o.rows || 2);
+  // mullions
+  const cols = o.cols || 2, rows = o.rows || 2;
+  ctx.fillStyle = shade(frame, 0.05);
+  for (let i = 1; i < cols; i++) ctx.fillRect(x + (w * i / cols) - 2, y, 4, h);
+  for (let j = 1; j < rows; j++) ctx.fillRect(x, y + (h * j / rows) - 2, w, 4);
+  ctx.fillStyle = alpha('#ffe9c4', 0.22);
+  for (let i = 1; i < cols; i++) ctx.fillRect(x + (w * i / cols) - 2, y, 1.2, h);
+  // sill
+  if (o.sill !== false) {
+    fRect(x - 10, y + h + 5, w + 20, 6, shade(frame, -0.12));
+    fRect(x - 10, y + h + 5, w + 20, 2, shade(frame, 0.24));
+    fRect(x - 10, y + h + 11, w + 20, 2, 'rgba(24,12,6,.30)');
+  }
+  // curtains
+  if (o.curtain !== false) {
+    const cc = o.curtainCol || '#c4715c';
+    curtainPanel(x - 20, y - 12, 34, h + 34, cc, -1);
+    curtainPanel(x + w - 14, y - 12, 34, h + 34, cc, 1);
+    // rod
+    fRect(x - 30, y - 18, w + 60, 4, '#6b4a2c');
+    fRect(x - 30, y - 18, w + 60, 1.4, '#8d6640');
+    fCirc(x - 31, y - 16, 4, '#8d6640');
+    fCirc(x + w + 31, y - 16, 4, '#8d6640');
+  }
+}
+function curtainPanel(x, y, w, h, col, dir) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w, y);
+  for (let i = 0; i <= 8; i++) {
+    const yy = y + h * i / 8;
+    ctx.lineTo(x + w - 2 + Math.sin(i * 1.3) * 2, yy);
+  }
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+  ctx.fillStyle = lg(x, 0, x + w, 0, [0, shade(col, -0.34), 0.35, col, 0.7, shade(col, 0.12), 1, shade(col, -0.4)]);
+  ctx.fill();
+  // folds
+  for (let i = 1; i < 4; i++) {
+    ctx.fillStyle = alpha('#000000', 0.10);
+    ctx.fillRect(x + w * i / 4, y + 4, 2.2, h - 8);
+    ctx.fillStyle = alpha('#ffffff', 0.09);
+    ctx.fillRect(x + w * i / 4 + 3, y + 4, 1.6, h - 8);
+  }
+  // tie band
+  fRR(x + 2, y + h * 0.52, w - 4, 7, 3, alpha(col, 0.85));
+  fRect(x + 2, y + h * 0.52, w - 4, 1.6, alpha('#ffffff', 0.25));
+}
+
+/* ---------- signs / frames ---------- */
+function wallSign(x, y, w, h, ko, en, accent, o) {
+  o = o || {};
+  softShadow(x + w / 2, y + h + 7, w * 0.55, 8, 0.22);
+  // frame
+  fRR(x - 4, y - 4, w + 8, h + 8, 7, '#5b3f26');
+  fRR(x - 2.5, y - 2.5, w + 5, h + 5, 6, '#8a6139');
+  fRR(x, y, w, h, 5, '#f4e7cd');
+  // paper texture
+  ctx.fillStyle = lg(0, y, 0, y + h, [0, '#fbf1dc', 1, '#e8d8b8']);
+  rr(x, y, w, h, 5); ctx.fill();
+  ctx.fillStyle = alpha('#8a6139', 0.10);
+  ctx.fillRect(x + 4, y + h - 7, w - 8, 1);
+  // inner hairline
+  ctx.strokeStyle = alpha('#8a6139', 0.35); ctx.lineWidth = 1;
+  rr(x + 5, y + 5, w - 10, h - 10, 3); ctx.stroke();
+  // screws
+  fCirc(x + 7, y + 7, 2.1, '#b99a6b');
+  fCirc(x + w - 7, y + 7, 2.1, '#b99a6b');
+  fCirc(x + 7, y + h - 7, 2.1, '#b99a6b');
+  fCirc(x + w - 7, y + h - 7, 2.1, '#b99a6b');
+  // text
+  const ink = shade(accent || '#8a4a34', -0.28);
+  if (ko) txt(ko, x + w / 2, y + h * 0.36, Math.min(15, h * 0.24), alpha(ink, 0.72), { align: 'center', weight: 700, spacing: 0.06 });
+  txt(en, x + w / 2, y + h * (ko ? 0.72 : 0.56), Math.min(15, h * (ko ? 0.21 : 0.26)), ink, { align: 'center', weight: 700, mono: true, spacing: 0.10 });
+  // little motif
+  if (o.motif !== false) {
+    ctx.fillStyle = accent || '#b9664a';
+    const my = y + h * (ko ? 0.87 : 0.80);
+    ctx.beginPath(); ctx.ellipse(x + w / 2 - 9, my, 4.5, 2.2, -0.4, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + w / 2 + 9, my, 4.5, 2.2, 0.4, 0, TAU); ctx.fill();
+    fCirc(x + w / 2, my - 0.4, 1.6, shade(accent || '#b9664a', -0.2));
+  }
+}
+function framedArt(x, y, w, h, kind, t) {
+  softShadow(x + w / 2, y + h + 4, w * 0.5, 5, 0.16);
+  fRR(x - 2, y - 2, w + 4, h + 4, 3, '#5d4028');
+  fRR(x, y, w, h, 2, '#f2e6ce');
+  const ix = x + 3, iy = y + 3, iw = w - 6, ih = h - 6;
+  if (kind === 'sun') {
+    ctx.fillStyle = lg(0, iy, 0, iy + ih, [0, '#f6d9a8', 1, '#e9b083']);
+    ctx.fillRect(ix, iy, iw, ih);
+    fCirc(ix + iw * 0.62, iy + ih * 0.36, iw * 0.16, '#f7efd2');
+    fPoly([[ix, iy + ih], [ix + iw * 0.45, iy + ih * 0.45], [ix + iw, iy + ih]], '#a8703f');
+    fPoly([[ix, iy + ih], [ix + iw * 0.6, iy + ih * 0.62], [ix + iw, iy + ih]], '#c99457');
+  } else if (kind === 'leaf') {
+    ctx.fillStyle = '#eaf0e2'; ctx.fillRect(ix, iy, iw, ih);
+    ctx.strokeStyle = '#6f8f68'; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(ix + iw * 0.3 + i * 5, iy + ih - 3);
+      ctx.quadraticCurveTo(ix + iw * 0.5 + i * 4, iy + ih * 0.5, ix + iw * 0.7 + i * 3, iy + 4);
+      ctx.stroke();
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        ctx.ellipse(ix + iw * 0.45 + i * 4, iy + ih * (0.3 + k * 0.2), 4, 2, -0.7, 0, TAU);
+        ctx.fillStyle = 'rgba(111,143,104,.75)'; ctx.fill();
+      }
+    }
+  } else if (kind === 'line') {
+    ctx.fillStyle = '#f7efe0'; ctx.fillRect(ix, iy, iw, ih);
+    ctx.strokeStyle = 'rgba(90,70,50,.45)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(ix + 4, iy + 6 + i * 6);
+      ctx.lineTo(ix + 4 + (iw - 8) * (0.4 + hash(i * 3) * 0.6), iy + 6 + i * 6);
+      ctx.stroke();
+    }
+  } else {
+    fCirc(ix + iw / 2, iy + ih / 2, Math.min(iw, ih) * 0.3, '#a9b8a0');
+    fCirc(ix + iw / 2, iy + ih / 2, Math.min(iw, ih) * 0.16, '#e8c98e');
+  }
+}
+
+/* ---------- shelves & boards ---------- */
+function bookshelf(x, y, w, h, seed) {
+  softShadow(x + w / 2, y + h + 5, w * 0.55, 7, 0.2);
+  fRR(x - 3, y - 3, w + 6, h + 6, 4, '#3f2b1b');
+  fRR(x, y, w, h, 3, '#6b4a2e');
+  ctx.fillStyle = lg(0, y, 0, y + h, [0, '#7d5836', 1, '#5a3d25']);
+  ctx.fillRect(x, y, w, h);
+  // inner back
+  fRect(x + 6, y + 6, w - 12, h - 12, '#3a2718');
+  const rows = h > 96 ? 3 : 2;
+  const rh = (h - 12) / rows;
+  const cols = ['#b5564a', '#d2a259', '#7d9a6d', '#6a86a2', '#b98090', '#dbc9a6', '#8f74a4', '#c2724f', '#5f7f6d'];
+  for (let r = 0; r < rows; r++) {
+    const sy = y + 6 + r * rh;
+    // books
+    let bx = x + 9;
+    let bi = 0;
+    while (bx < x + w - 12) {
+      const bw = 6 + hash(bx * 1.3 + r * 7 + seed) * 8;
+      const bh = rh * (0.52 + hash(bx + r * 3 + seed) * 0.34);
+      const col = cols[Math.floor(hash(bx * 2 + r + seed) * cols.length) % cols.length];
+      const tilt = hash(bx + r * 5 + seed) > 0.88;
+      if (tilt) {
+        ctx.save();
+        ctx.translate(bx + 2, sy + rh - 3);
+        ctx.rotate(0.18);
+        fRR(-2.5, -bh, bw * 0.8, bh, 1.4, col);
+        ctx.fillStyle = alpha('#ffffff', 0.2); ctx.fillRect(-2.5, -bh, bw * 0.8, 1.6);
+        ctx.restore();
+        bx += bw * 0.9;
+      } else {
+        fRR(bx, sy + rh - 4 - bh, bw, bh, 1.4, col);
+        ctx.fillStyle = alpha('#ffffff', 0.22);
+        ctx.fillRect(bx + 1, sy + rh - 4 - bh, bw - 2, 1.6);
+        ctx.fillStyle = alpha('#000000', 0.18);
+        ctx.fillRect(bx + bw * 0.3, sy + rh - 4 - bh + 4, bw * 0.4, bh * 0.5);
+        ctx.fillStyle = alpha('#000000', 0.12);
+        ctx.fillRect(bx + bw - 1.6, sy + rh - 4 - bh, 1.6, bh);
+      }
+      bx += bw + 1.6;
+      bi++;
+      if (bi > 60) break;
+    }
+    // shelf board
+    fRect(x + 6, sy + rh - 4, w - 12, 5, '#835c38');
+    fRect(x + 6, sy + rh - 4, w - 12, 1.6, '#a2764a');
+  }
+  // side stiles
+  fRect(x, y, 6, h, '#5b3d25');
+  fRect(x + w - 6, y, 6, h, '#5b3d25');
+  fRect(x, y, 6, h, alpha('#000000', 0.10));
+  // top object — small plant + frame
+  const px = x + w - 22, py = y + 6 + rh - 4;
+  fRR(px - 4, py - 10, 9, 10, 2, '#a86a4c');
+  fRect(px - 4, py - 10, 9, 2, '#c08058');
+  for (let i = 0; i < 5; i++) {
+    const a = -1.9 + i * 0.45;
+    ctx.beginPath();
+    ctx.ellipse(px + Math.cos(a) * 5, py - 16 + Math.sin(a) * 4, 4.4, 2.2, a, 0, TAU);
+    ctx.fillStyle = i % 2 ? '#6f9c62' : '#5d8a55'; ctx.fill();
+  }
+}
+
+function corkboard(x, y, w, h, seed) {
+  softShadow(x + w / 2, y + h + 5, w * 0.5, 6, 0.18);
+  fRR(x - 4, y - 4, w + 8, h + 8, 3, '#5b3f26');
+  fRR(x, y, w, h, 2, '#b98f5c');
+  ctx.fillStyle = lg(0, y, 0, y + h, [0, '#c69a63', 1, '#a87b4a']);
+  ctx.fillRect(x, y, w, h);
+  for (let i = 0; i < w * h / 60; i++) {
+    ctx.fillStyle = alpha('#7a5530', 0.10 + hash(i * 3 + seed) * 0.10);
+    ctx.fillRect(x + hash(i * 7 + seed) * w, y + hash(i * 11 + seed) * h, 1.4, 1.4);
+  }
+  const cards = [
+    ['#fdf6e4', '#c9705a'], ['#eaf0dc', '#6f8a74'], ['#f7e7d6', '#c9a05c'],
+    ['#e6eef4', '#5d7290'], ['#f7e8ee', '#b07b8e'], ['#eef0e3', '#8a6f9e'],
+    ['#fdf6e4', '#5d8a55']
+  ];
+  const n = 5 + Math.floor(hash(seed) * 3);
+  for (let i = 0; i < n; i++) {
+    const cw = 20 + hash(i * 5 + seed) * 16;
+    const ch = 16 + hash(i * 9 + seed) * 14;
+    const cx = x + 6 + hash(i * 13 + seed) * (w - cw - 12);
+    const cy = y + 5 + hash(i * 17 + seed) * (h - ch - 10);
+    const c = cards[i % cards.length];
+    ctx.save();
+    ctx.translate(cx + cw / 2, cy + ch / 2);
+    ctx.rotate((hash(i * 3 + seed) - 0.5) * 0.13);
+    ctx.fillStyle = 'rgba(0,0,0,.16)';
+    fRR(-cw / 2 + 1.5, -ch / 2 + 2, cw, ch, 1.5, 'rgba(0,0,0,.16)');
+    fRect(-cw / 2, -ch / 2, cw, ch, c[0]);
+    for (let k = 0; k < 3; k++) {
+      ctx.fillStyle = alpha(c[1], 0.55);
+      ctx.fillRect(-cw / 2 + 3, -ch / 2 + 5 + k * 4, cw * (0.35 + hash(k + i) * 0.45), 1.4);
+    }
+    fCirc(0, -ch / 2 + 1.5, 2.2, c[1]);
+    ctx.restore();
+  }
+}
+
+function chalkboard(x, y, w, h) {
+  fRR(x - 5, y - 5, w + 10, h + 10, 4, '#5b3f26');
+  fRR(x, y, w, h, 2, '#2f4a3c');
+  ctx.fillStyle = lg(0, y, 0, y + h, [0, 'rgba(255,255,255,.05)', 1, 'rgba(0,0,0,.12)']);
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(240,240,225,.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(x + 12, y + 14); ctx.lineTo(x + w * 0.55, y + 14); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,240,225,.34)';
+  ctx.beginPath(); ctx.moveTo(x + 12, y + 26); ctx.lineTo(x + w * 0.42, y + 26); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 12, y + 38); ctx.lineTo(x + w * 0.62, y + 38); ctx.stroke();
+  fRect(x + 4, y + h - 5, w - 8, 4, '#7a5836');
+  fRect(x + 4, y + h - 5, w - 8, 1.4, '#9c7448');
+}
+
+/* ---------- lamps ---------- */
+function floorLamp(x, baseY, h, t) {
+  const flick = 0.94 + Math.sin(t * 2.4 + x) * 0.04 + Math.sin(t * 7.1 + x) * 0.02;
+  glow(x, baseY - h + 16, 88, '255,196,120', 0.26 * flick);
+  softShadow(x, baseY + 1, 14, 5, 0.26);
+  fRR(x - 11, baseY - 5, 22, 5, 2.5, '#4a3a2a');
+  fRect(x - 11, baseY - 5, 22, 1.4, '#6a553d');
+  fRect(x - 1.4, baseY - h + 20, 2.8, h - 24, '#7a6248');
+  fRect(x - 1.4, baseY - h + 20, 1.1, h - 24, '#9a8060');
+  ctx.beginPath();
+  ctx.moveTo(x - 6, baseY - h + 8);
+  ctx.lineTo(x + 6, baseY - h + 8);
+  ctx.lineTo(x + 12, baseY - h + 24);
+  ctx.lineTo(x - 12, baseY - h + 24);
+  ctx.closePath();
+  ctx.fillStyle = lg(x - 10, 0, x + 10, 0, [0, '#d9b98a', 0.4, '#f7e6c2', 1, '#cda875']);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90,60,35,.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(x, baseY - h + 24, 12, 3.4, 0, 0, TAU);
+  ctx.fillStyle = `rgba(255,238,200,${0.85 * flick})`; ctx.fill();
+}
+function deskLamp(x, y) {
+  softShadow(x, y + 1, 9, 3, 0.22);
+  fRR(x - 7, y - 3, 14, 4, 2, '#4a3a2a');
+  fRect(x - 0.8, y - 16, 2.6, 14, '#6a553d');
+  ctx.beginPath();
+  ctx.moveTo(x - 7, y - 16);
+  ctx.lineTo(x + 7, y - 16);
+  ctx.lineTo(x + 10, y - 25);
+  ctx.lineTo(x - 10, y - 25);
+  ctx.closePath();
+  ctx.fillStyle = '#d8b783'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y - 25, 10, 2.6, 0, 0, TAU); ctx.fillStyle = '#f8e6c0'; ctx.fill();
+  glow(x, y - 22, 22, '255,210,150', 0.42);
+}
+
+/* ---------- seating ---------- */
+function officeChair(x, y, col) {
+  col = col || '#4c5567';
+  softShadow(x + 11, y + 30, 13, 4, 0.24);
+  // wheels
+  for (const dx of [-7, 0, 7]) fEll(x + 11 + dx, y + 31, 2.6, 2.2, '#2f3138');
+  fRect(x + 10, y + 16, 2.4, 14, '#4a4f59');
+  fRR(x + 2, y + 4, 19, 8, 3.4, shade(col, -0.2));
+  fRR(x + 2.6, y + 4, 18, 5.6, 3, col);
+  fRect(x + 3, y + 4, 17, 1.4, alpha('#ffffff', 0.18));
+  // back
+  fRR(x + 2, y - 10, 19, 14, 4, shade(col, -0.26));
+  fRR(x + 3.4, y - 9, 16, 11.6, 3.4, col);
+  fRect(x + 4, y - 9, 15, 1.6, alpha('#ffffff', 0.2));
+  fRect(x + 5, y - 4, 13, 1.4, alpha('#000000', 0.14));
+}
+function armchair(x, y, w, h, col) {
+  softShadow(x + w / 2, y + h + 4, w * 0.52, 7, 0.26);
+  // legs
+  fRR(x + 6, y + h - 8, 6, 8, 2, '#5a3d25');
+  fRR(x + w - 12, y + h - 8, 6, 8, 2, '#5a3d25');
+  // back
+  fRR(x + 4, y, w - 8, h * 0.62, 12, shade(col, -0.24));
+  fRR(x + 6, y + 2, w - 12, h * 0.48, 10, col);
+  ctx.fillStyle = lg(0, y + 2, 0, y + h * 0.55, [0, alpha('#ffffff', 0.18), 1, alpha('#000000', 0.04)]);
+  rr(x + 6, y + 2, w - 12, h * 0.48, 10); ctx.fill();
+  // seat
+  fRR(x + 5, y + h * 0.52, w - 10, h * 0.32, 9, shade(col, 0.04));
+  fRR(x + 7, y + h * 0.52, w - 14, h * 0.18, 8, shade(col, 0.20));
+  ctx.strokeStyle = alpha('#000000', 0.09); ctx.lineWidth = 1.2;
+  rr(x + 5, y + h * 0.52, w - 10, h * 0.32, 9); ctx.stroke();
+  // arms
+  for (const side of [0, 1]) {
+    const ax = side ? x + w - 13 : x - 1;
+    fRR(ax, y + h * 0.40, 14, h * 0.44, 7, shade(col, -0.14));
+    fEll(ax + 7, y + h * 0.42, 7, 4.4, shade(col, 0.06));
+    ctx.fillStyle = lg(ax, 0, ax + 14, 0, [0, alpha('#ffffff', 0.16), 1, alpha('#000000', 0.06)]);
+    rr(ax, y + h * 0.40, 14, h * 0.44, 7); ctx.fill();
+  }
+  // throw pillow
+  fRR(x + w * 0.58, y + h * 0.30, w * 0.26, h * 0.20, 5, shade(col, 0.34));
+  fRect(x + w * 0.59, y + h * 0.31, w * 0.24, 1.4, alpha('#ffffff', 0.28));
+  ctx.strokeStyle = 'rgba(58,36,20,.26)'; ctx.lineWidth = 1.5;
+  rr(x + 4, y, w - 8, h * 0.62, 12); ctx.stroke();
+}
+function sofa(x, y, w, h, col) {
+  softShadow(x + w / 2, y + h + 4, w * 0.54, 8, 0.28);
+  fRR(x + 10, y + h - 9, 8, 9, 2, '#5a3d25');
+  fRR(x + w - 18, y + h - 9, 8, 9, 2, '#5a3d25');
+  fRR(x - 2, y + h * 0.28, w + 4, h * 0.68, 12, shade(col, -0.30));
+  fRR(x + 2, y, w - 4, h * 0.66, 12, shade(col, -0.10));
+  ctx.fillStyle = lg(0, y, 0, y + h * 0.6, [0, alpha('#ffffff', 0.18), 1, alpha('#ffffff', 0)]);
+  rr(x + 2, y, w - 4, h * 0.66, 12); ctx.fill();
+  const cn = Math.max(2, Math.round(w / 96));
+  const cw = (w - 26) / cn - 5;
+  for (let i = 0; i < cn; i++) {
+    const bx = x + 13 + i * (cw + 5);
+    fRR(bx, y + h * 0.10, cw, h * 0.40, 7, shade(col, 0.04));
+    ctx.fillStyle = lg(0, y + h * 0.1, 0, y + h * 0.5, [0, alpha('#ffffff', 0.16), 1, alpha('#000000', 0.05)]);
+    rr(bx, y + h * 0.10, cw, h * 0.40, 7); ctx.fill();
+    ctx.strokeStyle = alpha('#000000', 0.10); ctx.lineWidth = 1.2;
+    rr(bx, y + h * 0.10, cw, h * 0.40, 7); ctx.stroke();
+    fCirc(bx + cw / 2, y + h * 0.30, 1.6, alpha('#000000', 0.14));
+  }
+  for (let i = 0; i < cn; i++) {
+    const bx = x + 11 + i * ((w - 22) / cn);
+    const bw = (w - 22) / cn - 3;
+    fRR(bx, y + h * 0.56, bw, h * 0.26, 7, shade(col, 0.13));
+    fRR(bx + 1, y + h * 0.56, bw - 2, h * 0.10, 6, shade(col, 0.22));
+    ctx.strokeStyle = alpha('#000000', 0.10); ctx.lineWidth = 1.2;
+    rr(bx, y + h * 0.56, bw, h * 0.26, 7); ctx.stroke();
+  }
+  for (const side of [0, 1]) {
+    const ax = side ? x + w - 12 : x - 6;
+    fRR(ax, y + h * 0.34, 18, h * 0.54, 8, shade(col, -0.18));
+    ctx.fillStyle = lg(ax, 0, ax + 18, 0, [0, alpha('#ffffff', 0.16), 1, alpha('#000000', 0.08)]);
+    rr(ax, y + h * 0.34, 18, h * 0.54, 8); ctx.fill();
+    fRR(ax + 2, y + h * 0.34, 14, 7, 4, shade(col, 0.10));
+  }
+  const px = x + w * 0.14;
+  fRR(px, y + h * 0.40, w * 0.15, h * 0.20, 5, '#e8c07a');
+  fRect(px + 2, y + h * 0.42, w * 0.13, 1.6, alpha('#ffffff', 0.32));
+  ctx.strokeStyle = 'rgba(58,36,20,.28)'; ctx.lineWidth = 1.6;
+  rr(x - 2, y + h * 0.28, w + 4, h * 0.68, 12); ctx.stroke();
+}
+function beanbag(x, y, w, h, c1, c2) {
+  softShadow(x + w / 2, y + h - 1, w * 0.48, 6, 0.26);
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.06, y + h * 0.62);
+  ctx.bezierCurveTo(x - 1, y + h * 0.06, x + w * 0.28, y - h * 0.10, x + w * 0.5, y - h * 0.06);
+  ctx.bezierCurveTo(x + w * 0.72, y - h * 0.10, x + w + 1, y + h * 0.06, x + w * 0.94, y + h * 0.62);
+  ctx.bezierCurveTo(x + w * 0.9, y + h * 1.02, x + w * 0.1, y + h * 1.02, x + w * 0.06, y + h * 0.62);
+  ctx.closePath();
+  ctx.fillStyle = lg(x, y, x + w * 0.6, y + h, [0, c1, 1, c2]);
+  ctx.fill();
+  ctx.strokeStyle = alpha('#000000', 0.12); ctx.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    const fx = x + w * (0.3 + i * 0.2);
+    ctx.beginPath();
+    ctx.moveTo(fx, y + h * 0.28);
+    ctx.quadraticCurveTo(fx + 4, y + h * 0.6, fx - 5, y + h * 0.86);
+    ctx.stroke();
+  }
+  ctx.fillStyle = alpha('#ffffff', 0.18);
+  ctx.beginPath(); ctx.ellipse(x + w * 0.36, y + h * 0.26, w * 0.16, h * 0.10, -0.3, 0, TAU); ctx.fill();
+  ctx.strokeStyle = alpha('#000000', 0.18); ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.78, w * 0.4, h * 0.18, 0, 0.15, Math.PI - 0.15); ctx.stroke();
+}
+function bed(x, y, w, h, col) {
+  softShadow(x + w / 2, y + h + 4, w * 0.52, 8, 0.26);
+  fRR(x + 4, y + h - 10, 7, 10, 2, '#5a3d25');
+  fRR(x + w - 11, y + h - 10, 7, 10, 2, '#5a3d25');
+  fRR(x - 3, y + h * 0.44, w + 6, h * 0.50, 7, '#7a5536');
+  fRect(x - 1, y + h * 0.44, w + 2, 2.4, '#96693d');
+  fRR(x + w - 14, y - 16, 17, h * 0.72, 6, '#8a6139');
+  fRR(x + w - 12, y - 13, 13, h * 0.66, 5, '#a2764a');
+  fRect(x + w - 11, y - 10, 11, 2, alpha('#ffffff', 0.18));
+  fRR(x, y + h * 0.26, w, h * 0.40, 8, '#f7efdd');
+  ctx.save();
+  rr(x + 1, y + h * 0.30, w - 2, h * 0.34, 8); ctx.clip();
+  ctx.fillStyle = lg(0, y + h * 0.32, 0, y + h * 0.68, [0, shade(col, 0.16), 1, shade(col, -0.14)]);
+  ctx.fillRect(x + 1, y + h * 0.30, w - 2, h * 0.34);
+  for (let i = 0; i < 6; i++) {
+    const fx = x + 10 + i * (w - 20) / 5;
+    ctx.strokeStyle = alpha('#ffffff', 0.18); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(fx, y + h * 0.36); ctx.quadraticCurveTo(fx + 5, y + h * 0.52, fx - 3, y + h * 0.68); ctx.stroke();
+    ctx.strokeStyle = alpha('#000000', 0.08); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(fx + 3, y + h * 0.36); ctx.quadraticCurveTo(fx + 8, y + h * 0.52, fx, y + h * 0.68); ctx.stroke();
+  }
+  ctx.fillStyle = '#fdf8ec';
+  ctx.fillRect(x, y + h * 0.26, w, h * 0.12);
+  ctx.fillStyle = alpha('#000000', 0.10);
+  ctx.fillRect(x, y + h * 0.37, w, 1.6);
+  ctx.restore();
+  const px0 = x + w - w * 0.26 - 12;
+  fRR(px0, y + h * 0.14, w * 0.26, h * 0.20, 9, '#fdf8ea');
+  fRR(px0 + 2, y + h * 0.15, w * 0.22, h * 0.14, 7, '#ffffff');
+  ctx.strokeStyle = alpha('#000000', 0.08); ctx.lineWidth = 1.2;
+  rr(px0, y + h * 0.14, w * 0.26, h * 0.20, 9); ctx.stroke();
+  ctx.strokeStyle = 'rgba(58,36,20,.26)'; ctx.lineWidth = 1.6;
+  rr(x - 3, y + h * 0.44, w + 6, h * 0.50, 7); ctx.stroke();
+  rr(x, y + h * 0.26, w, h * 0.40, 8); ctx.stroke();
+}
+function coffeeTable(x, y, w) {
+  const h = 12;
+  softShadow(x + w / 2, y + 26, w * 0.48, 5, 0.22);
+  fRect(x + 6, y + h, 4, 14, '#5a3d25');
+  fRect(x + w - 10, y + h, 4, 14, '#5a3d25');
+  fRR(x, y, w, h, 3, '#a97c4c');
+  fRect(x, y, w, 2.4, '#c79a63');
+  fRect(x, y + h - 2, w, 2, '#7f5a33');
+  // mugs & book
+  mug(x + w * 0.28, y + 1, '#e8dcc6');
+  fRR(x + w * 0.5, y + 1, 26, 6, 1.5, '#b5564a');
+  fRect(x + w * 0.5, y + 3.4, 26, 1.4, '#f0e3c9');
+  fRR(x + w * 0.5 + 3, y - 3, 20, 5, 1.2, '#6f8a74');
+}
+function roundTable(cx, cy, r) {
+  softShadow(cx, cy + r * 0.5, r * 0.8, r * 0.3, 0.2);
+  fRect(cx - r * 0.12, cy, r * 0.24, r * 0.5, '#5a3d25');
+  ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.34, 0, 0, TAU);
+  ctx.fillStyle = '#8f6440'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy - 3, r, r * 0.34, 0, 0, TAU);
+  ctx.fillStyle = '#b08457'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy - 3, r * 0.86, r * 0.27, 0, 0, TAU);
+  ctx.fillStyle = '#c2976a'; ctx.fill();
+  mug(cx - r * 0.35, cy - 8, '#efe3cb');
+  fRR(cx + r * 0.15, cy - 12, 22, 14, 1.5, '#e8dcc0');
+  fRect(cx + r * 0.15 + 2, cy - 9, 18, 1.4, 'rgba(90,70,50,.35)');
+  fRect(cx + r * 0.15 + 2, cy - 5, 14, 1.4, 'rgba(90,70,50,.25)');
+}
+function hexTable(cx, cy, r, t) {
+  softShadow(cx, cy + r * 0.55, r * 0.85, r * 0.28, 0.24);
+  // rug under
+  ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.2, r * 1.5, r * 0.66, 0, 0, TAU);
+  ctx.fillStyle = '#4e4a6d'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.2, r * 1.36, r * 0.58, 0, 0, TAU);
+  ctx.strokeStyle = 'rgba(214,190,240,.16)'; ctx.lineWidth = 2; ctx.stroke();
+  // table top (hexagon)
+  const hexPts = (rad, yy) => Array.from({ length: 6 }, (_, i) => {
+    const a = Math.PI / 6 + i * Math.PI / 3;
+    return [cx + Math.cos(a) * rad, yy + Math.sin(a) * rad * 0.42];
+  });
+  fPoly(hexPts(r * 0.94, cy + 8), '#3a3226');
+  fPoly(hexPts(r * 0.9, cy), '#6b5334');
+  fPoly(hexPts(r * 0.82, cy - 2), '#8a6b42');
+  fPoly(hexPts(r * 0.7, cy - 2), '#2b4a3c');
+  // board game tiles
+  const cells = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.5, 0.5], [-0.5, -0.5]];
+  cells.forEach(([dx, dy], i) => {
+    const px = cx + dx * r * 0.34, py = cy - 2 + dy * r * 0.13;
+    fRect(px - 7, py - 4.5, 14, 9, ['#c9a05c', '#6f8a74', '#b5564a', '#5d7290', '#d2b98c'][i % 5]);
+    fRect(px - 7, py - 4.5, 14, 1.4, alpha('#ffffff', 0.28));
+  });
+  // player tokens
+  fCirc(cx - r * 0.2, cy - 10, 3.4, '#e8c98e');
+  fCirc(cx + r * 0.18, cy - 6, 3.4, '#c9705a');
+  fCirc(cx + r * 0.02, cy - 16, 3.4, '#8fd9c4');
+  // legs
+  fRect(cx - r * 0.5, cy + 6, 5, 26, '#5a3d25');
+  fRect(cx + r * 0.44, cy + 6, 5, 26, '#5a3d25');
+}
+
+/* ---------- desk ---------- */
+function desk(x, y, w) {
+  softShadow(x + w / 2, y + 72, w * 0.52, 8, 0.24);
+  fRect(x + 9, y + 10, 7, 60, '#5a3d25');
+  fRect(x + w - 16, y + 10, 7, 60, '#5a3d25');
+  fRect(x + 9, y + 10, 2.4, 60, '#7d5733');
+  fRect(x + w - 16, y + 10, 2.4, 60, '#7d5733');
+  fRect(x + 16, y + 26, w - 32, 30, alpha('#4a3220', 0.55));
+  fRR(x, y, w, 11, 2.5, '#8a5f3b');
+  fRect(x, y, w, 4, '#c89a63');
+  fRect(x, y + 4, w, 1.6, '#a97c4c');
+  fRect(x, y + 10, w, 1.6, '#5f4127');
+  fRR(x + 2, y + 11, w - 4, 16, 2, '#7d5733');
+  fRect(x + 2, y + 11, w - 4, 2, '#96693d');
+  const dw = (w - 22) / 2;
+  for (let i = 0; i < 2; i++) {
+    const dx = x + 8 + i * (dw + 6);
+    fRR(dx, y + 14, dw, 10, 1.6, '#8f6540');
+    fRect(dx + 1, y + 15, dw - 2, 1.4, '#a97c4c');
+    fRect(dx + dw / 2 - 5, y + 19, 10, 2, '#d8b47a');
+  }
+  ctx.fillStyle = lg(0, y, 0, y + 10, [0, 'rgba(255,238,205,.28)', 1, 'rgba(0,0,0,0)']);
+  ctx.fillRect(x + 2, y + 1, w - 4, 6);
+  ctx.strokeStyle = 'rgba(64,40,22,.30)'; ctx.lineWidth = 1.4;
+  rr(x, y, w, 27, 3); ctx.stroke();
+}
+function screenContent(sx, sy, sw, sh, kind, t) {
+  ctx.fillStyle = kind === 'chart' ? '#16283a' : (kind === 'mint' ? '#153230' : '#172433');
+  ctx.fillRect(sx, sy, sw, sh);
+  const ink = kind === 'mint' ? '159,232,210' : '169,200,255';
+  if (kind === 'chart') {
+    const bars = [0.35, 0.6, 0.45, 0.9, 0.7, 0.55];
+    bars.forEach((b, i) => {
+      const bw = sw / bars.length - 2;
+      const bh = (sh - 8) * b;
+      ctx.fillStyle = i === 3 ? 'rgba(232,201,142,.9)' : `rgba(${ink},.42)`;
+      ctx.fillRect(sx + 2 + i * (bw + 2), sy + sh - 3 - bh, bw, bh);
+    });
+    ctx.fillStyle = `rgba(${ink},.25)`;
+    ctx.fillRect(sx + 2, sy + sh - 3, sw - 4, 1.2);
+  } else if (kind === 'waves') {
+    ctx.strokeStyle = `rgba(${ink},.85)`; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i <= sw - 4; i++) {
+      const yy = sy + sh / 2 + Math.sin(i * 0.22 + t * 3.2) * (sh * 0.22) + Math.sin(i * 0.07 + t) * 2;
+      i ? ctx.lineTo(sx + 2 + i, yy) : ctx.moveTo(sx + 2, yy);
+    }
+    ctx.stroke();
+  } else {
+    const rows = Math.max(1, Math.floor((sh - 4) / 5));
+    for (let i = 0; i < rows; i++) {
+      const lw = (sw - 12) * (0.3 + hash(i * 7 + sx) * 0.65);
+      ctx.fillStyle = i === 1 ? 'rgba(232,201,142,.85)' : `rgba(${ink},.33)`;
+      ctx.fillRect(sx + 2, sy + 4 + i * 5, lw, 2);
+    }
+    if (Math.floor(t * 2) % 2) {
+      ctx.fillStyle = `rgba(${ink},.9)`;
+      ctx.fillRect(sx + 2, sy + 4 + rows * 5, 4, 2);
+    }
+  }
+  // glass reflection
+  ctx.fillStyle = lg(sx, sy, sx + sw, sy + sh, [0, 'rgba(255,255,255,.07)', 0.5, 'rgba(255,255,255,.01)', 1, 'rgba(255,255,255,0)']);
+  ctx.fillRect(sx, sy, sw, sh);
+}
+/* 작은 사과 로고 느낌 (은색 톤) */
+function appleMark(cx, cy, s) {
+  const c = 'rgba(122,130,140,.55)';
+  fCirc(cx - s * 0.34, cy + s * 0.16, s * 0.5, c);
+  fCirc(cx + s * 0.34, cy + s * 0.16, s * 0.5, c);
+  fCirc(cx, cy + s * 0.3, s * 0.62, c);
+  fRect(cx - s * 0.06, cy - s * 0.72, s * 0.18, s * 0.5, c);
+  ctx.save();
+  ctx.translate(cx + s * 0.34, cy - s * 0.62);
+  ctx.rotate(-0.55);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.44, s * 0.2, 0, 0, TAU);
+  ctx.fillStyle = c; ctx.fill();
+  ctx.restore();
+}
+/* 책상 위: 실버 iMac / MacBook */
+function monitor(x, y, w, h, kind, t, form) {
+  // y = 책상 상판, 화면은 위로 h
+  const cx = x + w / 2;
+  const top = y - h;
+  if (form === 'macbook') {
+    const sw = w * 0.94, sh = h * 0.72;
+    const sx = cx - sw / 2, sy = y - 11 - sh;
+    glow(cx, sy + sh / 2, w * 0.8, '150,200,255', 0.10);
+    // 실버 베이스(키보드 덱)
+    ctx.beginPath();
+    ctx.moveTo(cx - sw * 0.56, y - 4);
+    ctx.lineTo(cx + sw * 0.56, y - 4);
+    ctx.lineTo(cx + sw * 0.62, y - 0.6);
+    ctx.lineTo(cx - sw * 0.62, y - 0.6);
+    ctx.closePath();
+    ctx.fillStyle = lg(cx - sw * 0.6, 0, cx + sw * 0.6, 0, [0, '#8d959d', 0.45, '#dfe4e9', 1, '#a7afb7']);
+    ctx.fill();
+    fRect(cx - sw * 0.15, y - 2.8, sw * 0.3, 1, 'rgba(70,78,88,.40)');
+    // 화면
+    fRR(sx - 1.4, sy - 1.4, sw + 2.8, sh + 2.8, 3, '#c9d0d6');
+    fRR(sx, sy, sw, sh, 2.2, '#232830');
+    screenContent(sx + 2.2, sy + 2.2, sw - 4.4, sh - 4.4, kind, t);
+    fRect(cx - 0.9, sy + 0.9, 1.8, 0.8, '#59616a');
+    return;
+  }
+  // iMac — 실버 알루미늄 일체형
+  glow(cx, top + h / 2, w * 0.95, '150,200,255', 0.12);
+  // L자 받침
+  fRR(cx - 14, y - 3.6, 28, 3.6, 1.4, '#b0b8c0');
+  fRect(cx - 14, y - 3.6, 28, 1, '#d5dbe1');
+  fRR(cx - 5.4, y - 15, 10.8, 12, 1.2, '#aab2ba');
+  fRect(cx - 5.4, y - 15, 2.4, 12, '#c6cdd4');
+  // 바디
+  fRR(x, top, w, h - 15, 3.2, '#c6ccd3');
+  fRR(x + 0.8, top + 0.8, w - 1.6, h - 16.6, 2.6, '#e4e8ec');
+  // 화면
+  const sx = x + 2.4, sy = top + 2.4, sw = w - 4.8, sh = h - 16 - 4.8 - 7.6;
+  screenContent(sx, sy, sw, sh, kind, t);
+  // 턱 + 로고
+  const chinY = sy + sh + 0.6;
+  fRect(x + 2.4, chinY, w - 4.8, Math.max(2, y - 15 - chinY), '#dfe4e9');
+  appleMark(cx, chinY + Math.max(2, y - 15 - chinY) * 0.46, 2.3);
+}
+function mug(x, y, c) {
+  fRR(x, y - 9, 9, 9, 2, c || '#efe4cc');
+  fRect(x, y - 9, 9, 1.6, alpha('#ffffff', 0.5));
+  ctx.beginPath(); ctx.arc(x + 10, y - 4.6, 3, -1.3, 1.3); ctx.strokeStyle = c || '#efe4cc'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = alpha('#6b4a2e', 0.8); ctx.fillRect(x + 1, y - 10.4, 7, 1.6);
+}
+/* ---------- plants ---------- */
+function plant(x, baseY, s, t, kind) {
+  const sway = Math.sin(t * 1.1 + x * 0.05) * 1.6;
+  softShadow(x, baseY, 16 * s, 5 * s, 0.22);
+  // pot
+  ctx.beginPath();
+  ctx.moveTo(x - 13 * s, baseY - 26 * s);
+  ctx.lineTo(x + 13 * s, baseY - 26 * s);
+  ctx.lineTo(x + 10 * s, baseY - 1);
+  ctx.lineTo(x - 10 * s, baseY - 1);
+  ctx.closePath();
+  ctx.fillStyle = lg(x - 13 * s, 0, x + 13 * s, 0, [0, '#b06a45', 0.45, '#cf8a5e', 1, '#8f5233']);
+  ctx.fill();
+  fRR(x - 15 * s, baseY - 30 * s, 30 * s, 7 * s, 2 * s, '#c47c52');
+  fRect(x - 15 * s, baseY - 30 * s, 30 * s, 2 * s, '#dc9a6a');
+  fRect(x - 12 * s, baseY - 24 * s, 24 * s, 1.6 * s, alpha('#000000', 0.22));
+  // soil
+  ctx.beginPath(); ctx.ellipse(x, baseY - 28 * s, 13 * s, 3.4 * s, 0, 0, TAU);
+  ctx.fillStyle = '#4a3222'; ctx.fill();
+  // leaves
+  const n = kind === 'tall' ? 9 : 7;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.34;
+    const len = (34 + hash(i * 7 + x) * 26) * s;
+    const lx = x + Math.cos(a) * len * 0.7 + sway * (i / n);
+    const ly = baseY - 30 * s + Math.sin(a) * len;
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(a + Math.PI / 2 + (hash(i + 3) - 0.5) * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(0, 6 * s);
+    ctx.quadraticCurveTo(9 * s, 0, 0, -16 * s);
+    ctx.quadraticCurveTo(-9 * s, 0, 0, 6 * s);
+    ctx.closePath();
+    ctx.fillStyle = i % 3 === 0 ? '#5c8a55' : (i % 3 === 1 ? '#6f9f63' : '#4d7a4a');
+    ctx.fill();
+    ctx.strokeStyle = alpha('#2f4d2c', 0.35); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, 5 * s); ctx.lineTo(0, -14 * s); ctx.stroke();
+    ctx.restore();
+  }
+  // stems
+  ctx.strokeStyle = '#4a7044'; ctx.lineWidth = 1.6 * s;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + (i - 1) * 3 * s, baseY - 28 * s);
+    ctx.quadraticCurveTo(x + (i - 1) * 6 * s + sway, baseY - 40 * s, x + (i - 1) * 9 * s + sway * 1.4, baseY - 52 * s);
+    ctx.stroke();
+  }
+}
+
+/* ---------- rugs ---------- */
+function rugRect(x, y, w, h, c1, c2, c3) {
+  softShadow(x + w / 2, y + h / 2, w * 0.52, h * 0.56, 0.20);
+  fRR(x, y, w, h, 10, alpha(c2, 0.96));
+  fRR(x + 6, y + 6, w - 12, h - 12, 8, c1);
+  ctx.strokeStyle = alpha(c3, 0.40); ctx.lineWidth = 2;
+  rr(x + 12, y + 12, w - 24, h - 24, 6); ctx.stroke();
+  ctx.save();
+  rr(x + 6, y + 6, w - 12, h - 12, 8); ctx.clip();
+  for (let i = 0; i < w / 58; i++) {
+    for (let j = 0; j < h / 38; j++) {
+      const px = x + 34 + i * 58, py = y + 26 + j * 38;
+      ctx.beginPath();
+      ctx.moveTo(px, py - 7); ctx.lineTo(px + 7, py); ctx.lineTo(px, py + 7); ctx.lineTo(px - 7, py);
+      ctx.closePath();
+      ctx.fillStyle = alpha(c3, 0.13); ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.strokeStyle = alpha(c3, 0.40); ctx.lineWidth = 1.4;
+  for (let i = x + 14; i < x + w - 10; i += 7) {
+    ctx.beginPath(); ctx.moveTo(i, y + h - 2); ctx.lineTo(i, y + h + 3); ctx.stroke();
+  }
+}
+function rugEllipse(cx, cy, rx, ry, c1, c2, c3) {
+  softShadow(cx, cy, rx * 1.05, ry * 1.2, 0.16);
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fillStyle = alpha(c2, 0.95); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx - 8, ry - 6, 0, 0, TAU); ctx.fillStyle = c1; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx - 18, ry - 13, 0, 0, TAU);
+  ctx.strokeStyle = alpha(c3, 0.4); ctx.lineWidth = 2; ctx.stroke();
+}
+
+/* ---------- arcade ---------- */
+function arcade(x, y, w, h, t) {
+  softShadow(x + w / 2, y + h + 3, w * 0.6, 7, 0.28);
+  // body
+  fRR(x, y + 26, w, h - 26, 6, '#3d3357');
+  ctx.fillStyle = lg(x, 0, x + w, 0, [0, '#4b3f6b', 0.35, '#5d4f80', 1, '#332a4a']);
+  rr(x, y + 26, w, h - 26, 6); ctx.fill();
+  fRect(x + 2, y + 30, 2, h - 40, alpha('#ffffff', 0.10));
+  // marquee
+  fRR(x + 3, y + 6, w - 6, 26, 4, '#2b2340');
+  ctx.fillStyle = lg(x, y + 6, x + w, y + 30, [0, '#f2b3d0', 0.5, '#ffe6a8', 1, '#9fd0e8']);
+  rr(x + 6, y + 9, w - 12, 20, 3); ctx.fill();
+  txt('PLAY', x + w / 2, y + 24, 11, 'rgba(60,40,70,.85)', { align: 'center', weight: 800, mono: true, spacing: 0.1 });
+  glow(x + w / 2, y + 18, 40, '255,200,220', 0.20);
+  // screen
+  fRR(x + 6, y + 36, w - 12, 40, 3, '#15121f');
+  fRR(x + 8, y + 38, w - 16, 36, 2, '#0d1a20');
+  // screen content — little shooter
+  ctx.save();
+  rr(x + 8, y + 38, w - 16, 36, 2); ctx.clip();
+  for (let i = 0; i < 26; i++) {
+    ctx.fillStyle = 'rgba(180,235,220,.55)';
+    const sx = x + 10 + ((i * 37 + t * 26) % (w - 20));
+    const sy = y + 42 + (i * 13 % 28);
+    ctx.fillRect(sx, sy, 1.8, 1.8);
+  }
+  const px = x + w / 2 + Math.sin(t * 1.6) * 12;
+  fPoly([[px, y + 66], [px - 7, y + 74], [px + 7, y + 74]], '#9fe8d2');
+  fRect(px - 1, y + 60, 2, 6, '#9fe8d2');
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = ['#f2b3d0', '#ffe6a8', '#9fd0e8'][i];
+    ctx.fillRect(x + 14 + i * 14, y + 44 + (Math.sin(t * 2 + i) * 2), 6, 4);
+  }
+  ctx.restore();
+  // control panel
+  fRR(x - 2, y + 80, w + 4, 16, 3, '#5a4a78');
+  fRect(x - 2, y + 80, w + 4, 2, alpha('#ffffff', 0.16));
+  fCirc(x + w * 0.3, y + 88, 3.4, '#e0575e');
+  fCirc(x + w * 0.3 - 0.6, y + 87.4, 1.4, '#ffb3b6');
+  for (let i = 0; i < 3; i++) fCirc(x + w * 0.62 + i * 8, y + 89, 2.2, ['#e8c98e', '#8fd9c4', '#9fb8f0'][i]);
+  // lower panel
+  fRR(x + 6, y + 100, w - 12, 22, 3, '#2b2340');
+  fRect(x + w / 2 - 9, y + 108, 18, 4, '#151020');
+  fRect(x + w / 2 - 9, y + 108, 18, 1, alpha('#8fd9c4', 0.5));
+}
+
+/* ---------- shelves / printer / puppy ---------- */
+function gameShelf(x, y, w, h) {
+  softShadow(x + w / 2, y + h + 4, w * 0.5, 6, 0.2);
+  fRR(x - 3, y - 3, w + 6, h + 6, 4, '#3d2a1a');
+  fRR(x, y, w, h, 3, '#6b4a2e');
+  fRect(x + 5, y + 5, w - 10, h - 10, '#33220f');
+  const rows = 2, rh = (h - 10) / rows;
+  const cols = ['#c9705a', '#8fb0a0', '#e0b877', '#8a6f9e', '#5d7290', '#b07b8e'];
+  for (let r = 0; r < rows; r++) {
+    const sy = y + 5 + r * rh;
+    let bx = x + 8;
+    let i = 0;
+    while (bx < x + w - 12) {
+      const bw = 12 + hash(bx + r * 9) * 8;
+      if (hash(bx + r) > 0.55) {
+        // stacked board game box
+        const bh = 7 + hash(bx * 3) * 4;
+        fRR(bx, sy + rh - bh - 4, bw, bh, 1.4, cols[i % cols.length]);
+        fRect(bx, sy + rh - bh - 4, bw, 1.4, alpha('#ffffff', 0.3));
+      } else {
+        const bh = rh * 0.6;
+        fRR(bx, sy + rh - bh - 4, bw * 0.5, bh, 1.4, cols[i % cols.length]);
+      }
+      bx += bw + 2;
+      i++;
+      if (i > 40) break;
+    }
+    fRect(x + 5, sy + rh - 4, w - 10, 4.4, '#845c38');
+    fRect(x + 5, sy + rh - 4, w - 10, 1.4, '#a2764a');
+  }
+}
+function printer(x, y) {
+  softShadow(x + 20, y + 30, 24, 5, 0.22);
+  fRR(x, y, 40, 26, 4, '#c9ced6');
+  fRR(x + 1.4, y + 1.4, 37, 12, 3, '#b3b9c3');
+  fRect(x + 6, y + 14, 28, 3, '#8d949f');
+  fRect(x + 9, y - 6, 22, 8, '#f6f1e4');
+  fRect(x + 9, y - 6, 22, 1.2, '#ffffff');
+  fCirc(x + 32, y + 8, 2.2, '#7fd8a8');
+  fRect(x - 2, y + 20, 44, 3, '#9aa1ac');
+}
+
+/* ---------- misc ---------- */
+function booksStack(x, y, n) {
+  const cols = ['#b5564a', '#7d9a6d', '#5d7290', '#d2a259', '#8a6f9e'];
+  for (let i = 0; i < n; i++) {
+    const w = 24 - i * 1.6, h = 4;
+    fRR(x + i * 1.2, y - (i + 1) * h, w, h - 0.6, 1, cols[i % cols.length]);
+    fRect(x + i * 1.2, y - (i + 1) * h, w, 1.2, alpha('#ffffff', 0.25));
+  }
+}
+function stringLights(x1, y1, x2, y2, t) {
+  ctx.strokeStyle = 'rgba(60,45,30,.75)'; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 + 26, x2, y2);
+  ctx.stroke();
+  const n = Math.max(5, Math.round((x2 - x1) / 34));
+  for (let i = 1; i < n; i++) {
+    const p = i / n;
+    const bx = x1 + (x2 - x1) * p;
+    const by = y1 + (y2 - y1) * p + Math.sin(p * Math.PI) * 26;
+    const flick = 0.75 + 0.25 * Math.sin(t * 2 + i);
+    fRect(bx - 1, by, 2, 4, '#4a3a2a');
+    fCirc(bx, by + 6, 3.2, 'rgba(255,225,170,.95)');
+    glow(bx, by + 6, 16, '255,205,140', 0.35 * flick);
+  }
+}
+function ceilingPendant(x, y, len, t) {
+  fRect(x - 1, y, 2, len, '#4a3a2a');
+  ctx.beginPath();
+  ctx.moveTo(x - 12, y + len + 8);
+  ctx.lineTo(x + 12, y + len + 8);
+  ctx.lineTo(x + 7, y + len - 6);
+  ctx.lineTo(x - 7, y + len - 6);
+  ctx.closePath();
+  ctx.fillStyle = '#c9a05c'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y + len + 8, 12, 3.4, 0, 0, TAU); ctx.fillStyle = '#ffe9c2'; ctx.fill();
+  glow(x, y + len + 12, 70, '255,200,130', 0.28);
+}
+function puppy(x, y, t) {
+  const bob = Math.sin(t * 2) * 1.2;
+  softShadow(x, y + 1, 13, 3.4, 0.22);
+  // body
+  ctx.beginPath(); ctx.ellipse(x, y - 6 + bob, 12, 7, 0, 0, TAU);
+  ctx.fillStyle = '#e8cfae'; ctx.fill();
+  // tail
+  ctx.beginPath();
+  ctx.moveTo(x + 10, y - 8 + bob);
+  ctx.quadraticCurveTo(x + 18, y - 12 + bob + Math.sin(t * 6) * 3, x + 16, y - 2 + bob);
+  ctx.strokeStyle = '#e8cfae'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+  // head
+  fCirc(x - 8, y - 13 + bob, 7, '#efd9bb');
+  // ears
+  ctx.beginPath(); ctx.ellipse(x - 13, y - 16 + bob, 3.4, 5, -0.4, 0, TAU); ctx.fillStyle = '#c9a17a'; ctx.fill();
+  // muzzle
+  fCirc(x - 11.5, y - 11.5 + bob, 3.4, '#f7e8d2');
+  fCirc(x - 12.6, y - 12.4 + bob, 1.2, '#4a3524');
+  // eye
+  fCirc(x - 9.5, y - 15.5 + bob, 1.1, '#3a2a1c');
+  // legs
+  fRect(x - 8, y - 2 + bob, 3, 3, '#dcc2a0');
+  fRect(x + 4, y - 2 + bob, 3, 3, '#dcc2a0');
+}
+
+/* ---------- wall clock ---------- */
+const LIVE = { clocks: [], arcade: null, windows: [] };
+function regClock(cx, cy, r) { LIVE.clocks.push({ cx, cy, r }); }
+function regWindow(x, y, w, h, cols, rows) { LIVE.windows.push({ x, y, w, h, cols, rows }); }
+/* 창밖 한강 물결·다리 조명 반짝임 (캐시 위에 매 프레임) */
+function drawWindowLive(win, t) {
+  const pw = win.w / win.cols, ph = win.h / win.rows;
+  for (let ci = 0; ci < win.cols; ci++) {
+    for (let ri = 0; ri < win.rows; ri++) {
+      const px = win.x + ci * pw, py = win.y + ri * ph;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px + 1.5, py + 1.5, pw - 3, ph - 3);
+      ctx.clip();
+      const wTop = py + ph * 0.69;
+      for (let i = 0; i < 8; i++) {
+        const hx = hash(i * 13 + ci * 31 + ri * 7 + 9);
+        const gx = px + ((hx + t * 0.018) % 1) * pw;
+        const gy = wTop + hash(i * 5 + ci * 3) * (py + ph - wTop - 2);
+        const a = 0.04 + 0.11 * Math.abs(Math.sin(t * 1.7 + i * 1.3 + hx * 9));
+        ctx.fillStyle = 'rgba(255,226,182,' + a.toFixed(3) + ')';
+        ctx.fillRect(gx, gy, 3 + hash(i) * 7, 1);
+      }
+      const ly = py + ph * 0.601;
+      for (let i = 0; i < 4; i++) {
+        const lx = px + (0.08 + i * 0.24) * pw;
+        const a = 0.18 + 0.5 * Math.abs(Math.sin(t * 2.3 + i * 1.9 + ci * 0.7 + ri));
+        ctx.fillStyle = 'rgba(255,214,150,' + a.toFixed(3) + ')';
+        ctx.fillRect(lx, ly, 1.2, 1.2);
+      }
+      ctx.restore();
+    }
+  }
+}
+function wallClockFace(cx, cy, r) {
+  softShadow(cx, cy + r + 4, r * 0.9, 5, 0.18);
+  fCirc(cx, cy, r + 3.2, '#513722');
+  fCirc(cx, cy, r + 1.8, '#8a6139');
+  fCirc(cx, cy, r, '#f7efdc');
+  fCirc(cx, cy, r * 0.93, '#fbf5e6');
+  for (let i = 0; i < 12; i++) {
+    const a = i * TAU / 12;
+    const r1 = r * 0.74, r2 = r * 0.86;
+    line(cx + Math.sin(a) * r1, cy - Math.cos(a) * r1,
+         cx + Math.sin(a) * r2, cy - Math.cos(a) * r2,
+         i % 3 === 0 ? 'rgba(90,70,50,.85)' : 'rgba(90,70,50,.45)', i % 3 === 0 ? 1.8 : 1.1);
+  }
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.22, cy - r * 0.42, r * 0.55, r * 0.28, -0.5, 0, Math.PI);
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.4; ctx.stroke();
+}
+function drawClockHands(c) {
+  const now = new Date();
+  const hh = (now.getHours() % 12) + now.getMinutes() / 60;
+  const mm = now.getMinutes();
+  const ha = hh / 12 * TAU, ma = mm / 60 * TAU;
+  const r = c.r, cx = c.cx, cy = c.cy;
+  line(cx, cy, cx + Math.sin(ha) * r * 0.46, cy - Math.cos(ha) * r * 0.46, '#4a3a2a', 2.4);
+  line(cx, cy, cx + Math.sin(ma) * r * 0.68, cy - Math.cos(ma) * r * 0.68, '#4a3a2a', 1.7);
+  fCirc(cx, cy, 2, '#b9664a');
+}
+/* =========================================================
+   ROOMS
+   ========================================================= */
+const ROOMS = {
+  A: {
+    x: 32, y: 32, w: 724, h: 400, wallH: 142, name: '수업·교재실', en: 'READ & BUILD', seed: 11,
+    pal: {
+      wall: '#64785f', trim: '#8a6139',
+      floor1: '#c8945e', floor2: '#b8824e', floor3: '#d3a06a', seam: '#8a5a30'
+    }
+  },
+  C: {
+    x: 32, y: 464, w: 724, h: 404, wallH: 142, name: '리포트·상담실', en: 'REPORT & CARE', seed: 23,
+    pal: {
+      wall: '#7c6553', trim: '#8a6139',
+      floor1: '#c6915c', floor2: '#b57f4c', floor3: '#d29e67', seam: '#875830'
+    }
+  },
+  B: {
+    x: 788, y: 32, w: 620, h: 400, wallH: 142, name: '휴게실', en: 'TAKE A BREAK', seed: 37,
+    pal: {
+      wall: '#5d7283', trim: '#7c5737',
+      floor1: '#c28d59', floor2: '#b17b4a', floor3: '#cf9a64', seam: '#835228'
+    }
+  },
+  D: {
+    x: 788, y: 464, w: 620, h: 404, wallH: 142, name: '플레이룸', en: 'PLAY & RECHARGE', seed: 51,
+    pal: {
+      wall: '#6c5f7f', trim: '#7c5737',
+      floor1: '#c08a56', floor2: '#ae7847', floor3: '#cd9862', seam: '#805026'
+    }
+  }
+};
+const ROOM_ORDER = ['A', 'C', 'B', 'D'];
+
+/* ---------- 수업 · 교재실 ---------- */
+function roomA(t) {
+  const r = ROOMS.A, X = dx => r.x + dx, Y = dy => r.y + dy;
+  roomShell(r);
+  // wall decor
+  bookshelf(X(12), Y(14), 150, 124, 11);
+  wallSign(X(176), Y(16), 160, 68, '수업 · 교재실', 'READ & BUILD', '#b5564a');
+  wallClockFace(X(356), Y(54), 14); regClock(X(356), Y(54), 14);
+  windowPanes(X(392), Y(14), 308, 122, t, { cols: 4, rows: 1, curtain: false, sill: false });
+  framedArt(X(176), Y(92), 34, 26, 'leaf');
+  framedArt(X(214), Y(92), 30, 26, 'line');
+  // floor pieces
+  rugRect(X(34), Y(246), 470, 92, '#c6b18c', '#977247', '#8a6139');
+  // desk row
+  desk(X(16), Y(166), 140);
+  desk(X(198), Y(172), 140);
+  desk(X(380), Y(166), 140);
+  monitor(X(46), Y(166), 64, 48, 'doc', t);
+  monitor(X(224), Y(172), 58, 40, 'chart', t, 'macbook');
+  monitor(X(406), Y(166), 64, 48, 'waves', t);
+  // desk details
+  mug(X(146), Y(166), '#e8dcc6');
+  booksStack(X(200), Y(172), 3);
+  fRR(X(96), Y(162), 30, 5, 1.5, '#e9dcc2');
+  deskLamp(X(354), Y(166));
+  booksStack(X(486), Y(166), 2);
+  mug(X(530), Y(166), '#d9b98a');
+  // reading nook
+  armchair(X(578), Y(238), 80, 78, '#8d8064');
+  coffeeTable(X(566), Y(330), 90);
+  floorLamp(X(688), Y(330), 112, t);
+  plant(X(676), Y(396), 0.86, t);
+  plant(X(20), Y(398), 0.78, t);
+  // a chair pushed to the side
+  // warm ceiling spill
+  glow(X(360), Y(130), 300, '255,206,150', 0.13);
+  glow(X(150), Y(250), 200, '255,196,132', 0.09);
+  glow(X(600), Y(300), 180, '255,190,128', 0.09);
+  glow(X(600), Y(70), 150, '165,198,255', 0.07);
+}
+
+/* ---------- 리포트 · 상담실 ---------- */
+function roomC(t) {
+  const r = ROOMS.C, X = dx => r.x + dx, Y = dy => r.y + dy;
+  roomShell(r);
+  corkboard(X(12), Y(14), 158, 100, 23);
+  wallSign(X(182), Y(14), 186, 66, '리포트 · 상담실', 'REPORT & CARE', '#7d6aa0');
+  windowPanes(X(374), Y(14), 314, 122, t, { cols: 4, rows: 1, curtain: false, sill: false });
+  // printer on side cabinet — 통창 왼쪽 벽 아래
+  fRR(X(204), Y(120), 104, 40, 3, '#6b4a2e');
+  fRect(X(204), Y(120), 104, 4, '#8a6a45');
+  fRect(X(210), Y(126), 92, 2, 'rgba(0,0,0,.18)');
+  printer(X(236), Y(124));
+  // floor
+  rugRect(X(34), Y(246), 470, 92, '#c6b18c', '#977247', '#8a6139');
+  desk(X(16), Y(166), 140);
+  desk(X(198), Y(172), 140);
+  desk(X(380), Y(166), 140);
+  monitor(X(46), Y(166), 64, 48, 'chart', t);
+  monitor(X(226), Y(172), 58, 40, 'doc', t, 'macbook');
+  monitor(X(408), Y(166), 64, 48, 'chart', t);
+  booksStack(X(150), Y(168), 2);
+  mug(X(206), Y(168), '#efe4cc');
+  fRR(X(296), Y(164), 34, 5, 1.5, '#efe4cc');
+  deskLamp(X(500), Y(168));
+  mug(X(456), Y(168), '#d9b98a');
+  // consultation nook
+  rugEllipse(X(596), Y(318), 108, 56, '#d3c0a0', '#a9835c', '#8a6139');
+  armchair(X(566), Y(300), 66, 62, '#7d8f7a');
+  roundTable(X(646), Y(356), 34);
+  plant(X(700), Y(396), 0.8, t);
+  plant(X(20), Y(398), 0.74, t);
+  glow(X(360), Y(130), 300, '255,206,150', 0.12);
+  glow(X(150), Y(250), 190, '255,196,132', 0.08);
+  glow(X(620), Y(320), 170, '255,190,128', 0.08);
+  glow(X(470), Y(80), 150, '165,198,255', 0.07);
+}
+
+/* ---------- 휴게실 ---------- */
+function roomB(t) {
+  const r = ROOMS.B, X = dx => r.x + dx, Y = dy => r.y + dy;
+  roomShell(r);
+  windowPanes(X(14), Y(14), 156, 122, t, { cols: 4, rows: 1, curtain: false, sill: false });
+  wallSign(X(186), Y(14), 176, 62, '휴게실', 'TAKE A BREAK', '#5d8a8a');
+  wallClockFace(X(384), Y(52), 13); regClock(X(384), Y(52), 13);
+  // tea station shelf
+  fRR(X(414), Y(20), 186, 112, 4, '#5b3d25');
+  fRect(X(420), Y(26), 174, 100, '#3a2718');
+  for (let i = 0; i < 2; i++) {
+    const sy = Y(26) + i * 50;
+    fRect(X(420), sy + 44, 174, 5, '#7d5836');
+    fRect(X(420), sy + 44, 174, 1.6, '#a2764a');
+    for (let k = 0; k < 5; k++) {
+      const cx0 = X(432) + k * 32;
+      const mc = ['#c9705a', '#8fb0a0', '#e0b877', '#8a6f9e', '#b07b8e'][k];
+      fRR(cx0, sy + 32, 13, 12, 2.5, mc);
+      ctx.beginPath(); ctx.arc(cx0 + 14, sy + 37, 3, -1.3, 1.3);
+      ctx.strokeStyle = mc; ctx.lineWidth = 2; ctx.stroke();
+      fRect(cx0, sy + 32, 13, 2, alpha('#ffffff', 0.4));
+      fEll(cx0 + 6.5, sy + 32.6, 5.4, 1.4, alpha('#000000', 0.25));
+    }
+  }
+  // kettle + cups on the shelf top
+  fRR(X(430), Y(2), 26, 18, 5, '#c9ced6');
+  fRect(X(430), Y(2), 26, 2, '#e6eaf0');
+  fRect(X(438), Y(-2), 10, 5, '#9aa1ac');
+  for (let i = 0; i < 3; i++) fRR(X(478) + i * 14, Y(8), 9, 10, 2, '#efe4cc');
+  // floor
+  rugRect(X(60), Y(268), 396, 108, '#c9b795', '#9a7c55', '#7d6242');
+  sofa(X(44), Y(196), 296, 112, '#7d9a76');
+  coffeeTable(X(150), Y(330), 112);
+  floorLamp(X(352), Y(342), 114, t);
+  bed(X(392), Y(206), 196, 86, '#c3a982');
+  plant(X(600), Y(392), 0.82, t);
+  plant(X(24), Y(396), 0.7, t);
+  puppy(X(300), Y(400), t);
+  // pendant warm light
+  glow(X(240), Y(150), 280, '255,206,150', 0.12);
+  glow(X(120), Y(280), 190, '255,196,132', 0.09);
+  glow(X(470), Y(270), 180, '255,188,126', 0.08);
+  glow(X(120), Y(70), 130, '165,198,255', 0.07);
+}
+
+/* ---------- 플레이룸 ---------- */
+function roomD(t) {
+  const r = ROOMS.D, X = dx => r.x + dx, Y = dy => r.y + dy;
+  roomShell(r);
+  gameShelf(X(18), Y(16), 176, 104);
+  wallSign(X(214), Y(14), 178, 62, '플레이룸', 'PLAY & RECHARGE', '#d2944a');
+  framedArt(X(410), Y(20), 40, 32, 'sun');
+  wallClockFace(X(470), Y(50), 13); regClock(X(470), Y(50), 13);
+  // dart board
+  fCirc(X(556), Y(58), 26, '#6b4a2e');
+  fCirc(X(556), Y(58), 22, '#2f4a3c');
+  for (let i = 0; i < 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(X(556), Y(58));
+    ctx.arc(X(556), Y(58), 22, i * TAU / 8, (i + 1) * TAU / 8);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 ? 'rgba(240,240,225,.14)' : 'rgba(0,0,0,.10)';
+    ctx.fill();
+  }
+  fCirc(X(556), Y(58), 7, '#c9705a');
+  fCirc(X(556), Y(58), 2.6, '#f6efdd');
+  stringLights(X(-4), Y(132), X(624), Y(124), t);
+  // floor
+  rugEllipse(X(300), Y(292), 210, 100, '#5b5680', '#443f63', '#c3b4e0');
+  arcade(X(24), Y(150), 116, 186, t);
+  hexTable(X(316), Y(268), 92, t);
+  beanbag(X(438), Y(310), 92, 66, '#8a6f9e', '#5f4a70');
+  beanbag(X(512), Y(262), 84, 60, '#6f8a74', '#4c6353');
+  plant(X(588), Y(394), 0.8, t);
+  plant(X(16), Y(394), 0.66, t);
+  glow(X(300), Y(150), 280, '255,206,150', 0.12);
+  glow(X(120), Y(300), 180, '255,196,132', 0.08);
+  glow(X(480), Y(280), 170, '255,188,126', 0.08);
+}
+const CHARS = [
+  {
+    id: 'arin', eye: '#4a352a', name: '아린', tag: '커리큘럼 AI', room: 'A', x: 163, y: 302,
+    look: { hair: '#2e2630', style: 'long', skin: '#f2cdaa', skin2: '#dfb894',
+            suit: '#c06a52', shirt: '#f5ead6', pants: '#3a4560', glasses: true, hold: 'book', seed: 1 },
+    desc: '레벨별 원서·리딩 커리큘럼과 독서 노트를 설계합니다.',
+    tasks: ['겨울방학 4주 리딩 커리큘럼 설계 중', '레벨별 필독서 12권 고르는 중', '토론 질문 카드 만드는 중'],
+    rest: '휴게실에서 책 읽으며 머리 식히는 중',
+    prompt: `우리 영어학원 원서 수업 커리큘럼을 설계해 줘.
+
+[조건]
+- 대상: 초등 저학년 ~ 중등 (레벨 6단계)
+- 산출물: 레벨별 필독서 12권 + 8주 Reading Fieldnotes(질문 3개 · 어휘 5개 · 토론 1개)
+- 원칙: 정답을 묻지 않고 사유를 묻는 인문학적 질문
+- 형식: 표 (레벨 | 도서 | 렉사일 | 핵심질문 | 어휘 | 토론주제)
+
+먼저 중간 레벨 1개의 1주차 예시만 완성해서 보여줘. 내가 승인하면 전체 레벨로 확장해 줘.`,
+    links: [{ label: "Frame Learning Lab", url: "https://litt.ly/eplenglish" }, { label: "인스타 @ahyoung.notes", url: "https://www.instagram.com/ahyoung.notes/" }]
+  },
+  {
+    id: 'junho', eye: '#3d3a35', name: '준호', tag: '워크북 출제기', room: 'A', x: 335, y: 302,
+    look: { hair: '#26232a', style: 'short', skin: '#eec9a6', skin2: '#d9b28c',
+            suit: '#3d5a73', shirt: '#dfe6ea', pants: '#2f3646', headset: true, hold: 'none', seed: 2 },
+    desc: '원서 독해·구문·어휘 문항을 자동으로 출제합니다.',
+    tasks: ['Wonder 4단원 5지선다 8문항 출제', '서술형 채점 기준 만드는 중', '오답 선지 검수 중'],
+    rest: '커피 한 잔 하러 휴게실에',
+    prompt: `아래 원서 지문으로 워크북 문항을 만들어 줘.
+
+[출제 규칙]
+- 5지선다 8문항: 주제 · 세부정보 · 추론 · 어휘 · 구문
+- 서술형 3문항: 근거 문장 인용 필수
+- 오답 선지는 실제 학생이 헷갈리는 유형으로 (부분 일치 / 과장 / 반대)
+- 정답표 + 한국어 해설 2줄 포함
+- 문항 번호 옆에 난이도(●○○) 표시
+- 내신 대비용이면 학교 시험 범위와 출제 경향을 먼저 물어봐
+
+[지문]
+( 여기에 지문을 붙여넣기 )`,
+    links: [{ label: "내신 빌더 1세트 무료", url: "https://is.gd/epl_naesin" }, { label: "Claude", url: "https://claude.ai/new" }]
+  },
+  {
+    id: 'seoyeon', eye: '#5b3f2a', name: '서연', tag: '중등 클리닉 AI', room: 'A', x: 507, y: 302,
+    look: { hair: '#5a3a2c', style: 'pony', skin: '#f3d2b2', skin2: '#dfb994',
+            suit: '#6b7d55', shirt: '#f2e9d5', pants: '#41443c', hold: 'clipboard', seed: 3 },
+    desc: 'Grammar Inside와 2시간 클리닉 오답을 분석합니다.',
+    tasks: ['중2 오답 유형 분류 중', '유사 문제 3단계 만드는 중', '2시간 클리닉 진행표 작성'],
+    rest: '창가에서 잠깐 눈 붙이는 중',
+    prompt: `중등부 오답 클리닉과 반배치고사 자료를 만들어 줘.
+
+[대상] 예비 중1 ~ 중3 (Grammar Inside · 원서 독해 병행)
+[1] 오답 클리닉
+- 오답 유형 분류: 개념 미숙 / 해석 오류 / 어휘 부족 / 시간 부족
+- 같은 개념의 유사 문제 3개 (난이도 상승 순)
+- 2시간 클리닉 진행표 (0~30분 개념 · 30~90분 유사문제 · 90~120분 재확인)
+[2] 반배치고사
+- 40문항 / 50분 (어휘 10 · 문법 12 · 독해 14 · 서술 4)
+- 문항별 난이도(●○○) 표시, 정답표 + 채점 기준
+- 반 편성 컷: A반 85↑ / B반 70↑ / C반 55↑ / 기초반
+[마무리] 학부모님께 보낼 한 줄 요약 (점수 대신 다음 행동)
+
+[학생 · 학급 데이터]
+( 여기에 붙여넣기 )`,
+    links: [{ label: "내신 빌더 1세트 무료", url: "https://is.gd/epl_naesin" }, { label: "Frame Learning Lab", url: "https://litt.ly/eplenglish" }]
+  },
+  {
+    id: 'jimin', eye: '#4a5b53', name: '지민', tag: '리포트 매니저', room: 'C', x: 163, y: 734,
+    look: { hair: '#a8743f', style: 'bob', skin: '#f6d8bb', skin2: '#e2bd9c',
+            suit: '#8a6f9e', shirt: '#f6ecdc', pants: '#4a4152', hold: 'mug', blush: true, seed: 4 },
+    desc: '성취테스트 리포트를 10초 만에 완성합니다.',
+    tasks: ['이번 달 성취테스트 리포트 발행', '학부모 코멘트 다듬는 중', '우수 학생 카드 뽑는 중'],
+    rest: '소파에서 리포트 감상 중',
+    prompt: `성취테스트 결과로 학부모 리포트를 10초 안에 완성해 줘.
+
+[입력] 학생 이름 / 영역별 점수 / 수업 태도 키워드 3개
+[출력]
+- 한 줄 총평 (점수 나열 금지, 성장 서사로)
+- 잘한 점 2가지 (구체적 근거)
+- 다음 4주 액션 2가지
+- 학부모님께 드리는 정중한 마무리 1문장
+- 금지: "노력하겠습니다" 같은 상투어, 과장된 칭찬
+
+[데이터]
+( 여기에 붙여넣기 )`,
+    links: [{ label: "Frame Learning Lab", url: "https://litt.ly/eplenglish" }, { label: "내신 빌더 1세트 무료", url: "https://is.gd/epl_naesin" }]
+  },
+  {
+    id: 'hayun', eye: '#3f3350', name: '하윤', tag: '학부모 CS AI', room: 'C', x: 335, y: 734,
+    look: { hair: '#211d22', style: 'bun', skin: '#f0cba8', skin2: '#dcb28c',
+            suit: '#b9a486', shirt: '#fbf3e4', pants: '#3c3a3f', headset: true, hold: 'none', seed: 5 },
+    desc: '교습비·입회·결석·알림장 안내문을 씁니다.',
+    tasks: ['결석 보강 문의 6건 답장 중', '12월 교습비 안내문 작성', '입회 상담 일정 조율 중'],
+    rest: '따뜻한 차 한 잔 충전 중',
+    prompt: `학부모님께 보낼 카톡 답장을 정중하고 명확하게 써 줘.
+
+[우리 학원 기준]
+- 교습비: ( 반별 금액을 적어 주세요 — 예: 주 3회 ○○만 원 / 주 5회 ○○만 원 )
+- 보강은 2주 내 1회 · 교습비는 월 선납 · 휴원은 전월 20일까지 통보 · 환불은 약관 기준
+[톤] 결론을 첫 문장에. 정중하되 애매한 표현 금지. 5줄 이내, 이모지 없이.
+[상황] ① 교습비 인상 문의 ② 입회 상담 ③ 휴원·복귀 문의 ④ 결석 보강 요청
+
+[받은 문자]
+( 여기에 붙여넣기 )`,
+    links: [{ label: "Frame Learning Lab", url: "https://litt.ly/eplenglish" }, { label: "인스타 @ahyoung.notes", url: "https://www.instagram.com/ahyoung.notes/" }]
+  },
+  {
+    id: 'minjae', eye: '#3d4a5b', name: '민재', tag: '학습관리 AI', room: 'C', x: 507, y: 734,
+    look: { hair: '#2b2b33', style: 'messy', skin: '#eec4a0', skin2: '#d6a982',
+            suit: '#3f4956', shirt: '#c9d3d9', pants: '#2c313b', hold: 'tablet', seed: 6 },
+    desc: '반별 진도·숙제·보상 포인트를 한눈에 관리합니다.',
+    tasks: ['반별 진도율 대조 중', '숙제 미제출 학생 추적', '월말 보상 포인트 정산'],
+    rest: '모니터 끄고 잠깐 쉬는 중',
+    prompt: `이번 주 우리 학원 학습 상태를 점검해 줘.
+
+[입력] 반별 주간 데이터 (진도율 · 숙제 제출 · 보상 포인트)
+[산출물]
+1) 위험군 10명 (진도 70% 미만 또는 숙제 2회 연속 미제출)
+2) 반별 숙제 제출률 비교
+3) 학부모 연락이 필요한 3명과 한 줄 사유
+4) 다음 주 조치 3가지 (누가 · 언제 · 무엇을)
+
+[데이터]
+( 여기에 붙여넣기 )`,
+    links: [{ label: "Frame Learning Lab", url: "https://litt.ly/eplenglish" }, { label: "Claude", url: "https://claude.ai/new" }]
+  },
+  {
+    id: 'taeo', eye: '#4a3a2c', name: '태오', tag: '릴스 PD', room: 'D', x: 1006, y: 828,
+    look: { hair: '#6b5644', style: 'beanie', hat: '#c9773f', skin: '#f2cba6', skin2: '#ddb28a',
+            suit: '#d9a441', shirt: '#2f333c', pants: '#383c46', hold: 'camera', seed: 7 },
+    desc: '학원 모집·신뢰용 30초 릴스 대본을 만듭니다.',
+    tasks: ['학원 모집 릴스 2편 대본 작성 중', '훅 3안 비교 중', '자막 위치 잡는 중'],
+    rest: '아케이드 한 판 하고 오는 중',
+    prompt: `30초 텔레프롬프터 릴스 대본을 써 줘.
+
+[포맷]
+- 0~3초 훅: 카메라 정면 응시, 인사 없이 바로 문제 제기 한 문장
+- 3~24초 본문 3컷: 컷마다 자막 8자 이내 + 텔레프롬프터로 읽는 30자 내외 멘트
+- 24~30초 CTA: 무료 자료 받아가기 (프로필 링크)
+[스타일] 텔레프롬프터를 읽는 듯한 담백한 '~요'체, 고정 컷 무편집, 표정 변화 최소
+[금지] "여러분", 과한 감탄, 영어 남용, AI 티 나는 수사
+[주제] (여기에 주제 입력)`,
+    links: [{ label: "인스타 @ahyoung.notes", url: "https://www.instagram.com/ahyoung.notes/" }, { label: "Frame Learning Lab", url: "https://litt.ly/eplenglish" }]
+  },
+  {
+    id: 'kloy', eye: '#4a3a2c', name: '클로이', tag: '리서치 AI', room: 'B', x: 1258, y: 302,
+    startRest: true,
+    look: { hair: '#6d4a34', style: 'wavy', skin: '#f4d3b4', skin2: '#e0b994',
+            suit: '#6f8a74', shirt: '#e9e2ce', pants: '#4b4a44', hold: 'none', blush: true, seed: 8 },
+    desc: '교육청·입시·경쟁학원 동향을 조사합니다.',
+    tasks: ['2027 중등부 개편안 추적 중', '우리 지역 경쟁학원 3곳 비교', '학부모 니즈 키워드 수집'],
+    rest: '휴게실 소파에서 재충전 중',
+    prompt: `교육청 · 입시 · 경쟁학원 동향을 리서치해 줘.
+
+[범위] 최근 4주, 우리 지역 / 초·중등 영어
+[산출물]
+1) 정책 변화 3건 (발표일 · 적용 시점)
+2) 경쟁 학원 신규 프로그램 3건 (가격 포함)
+3) 우리 원에 적용할 기회 2가지
+[원칙] 출처 링크 필수, 추측은 "추정"으로 표시
+
+[키워드] 2027 중등부 개편, 원서 수업`,
+    links: [{ label: "Frame Learning Lab", url: "https://litt.ly/eplenglish" }, { label: "인스타 @ahyoung.notes", url: "https://www.instagram.com/ahyoung.notes/" }]
+  }
+];
+/* =========================================================
+   CHARACTERS — chibi design-space drawing
+   local origin = feet centre, negative y = up, total ~106 units
+   ========================================================= */
+const HEAD_Y = -88, HEAD_RX = 16.2, HEAD_RY = 15.6;
+
+function drawChibi(cx, fy, look, t, o) {
+  o = o || {};
+  const s = (o.scale || 104) / 104;
+  const L = look;
+  const hair = L.hair || '#2e2630';
+  const hairD = shade(hair, -0.24), hairL = shade(hair, 0.22);
+  const skin = L.skin || '#f2cdaa';
+  const skinD = L.skin2 || shade(skin, -0.16);
+  const suit = L.suit || '#3d5a73';
+  const shirt = L.shirt || '#f5ead6';
+  const pants = L.pants || '#3a4560';
+  const style = L.style || 'short';
+  const walk = !!o.walk;
+  const ph = o.phase || 0;
+  const t2 = t + (o.seed || 0) * 1.7;
+  const blinking = !!o.blink;
+  const al = o.alpha == null ? 1 : o.alpha;
+  if (al <= 0.01) return;
+
+  const bob = walk ? Math.abs(Math.sin(ph * 2)) * 1.5 : Math.sin(t2 * 1.5) * 0.8;
+  const swing = walk ? Math.sin(ph * 2) : 0;
+  const legSwing = walk ? Math.sin(ph * 2) * 3.4 : 0;
+
+  ctx.save();
+  ctx.globalAlpha *= al;
+  ctx.translate(cx, fy);
+
+  // ground shadow
+  ctx.save();
+  ctx.globalAlpha *= 0.26;
+  fEll(0, 0.5, 15, 4, '#1a0f08');
+  ctx.restore();
+
+  ctx.translate(0, -bob);
+  ctx.scale(s, s);
+
+  /* ---------- back hair ---------- */
+  const longBack = (style === 'long' || style === 'wavy');
+  if (longBack) {
+    ctx.beginPath();
+    ctx.moveTo(-14, -96);
+    ctx.bezierCurveTo(-22, -86, -21, -60, -17, -44);
+    if (style === 'wavy') {
+      ctx.bezierCurveTo(-14, -38, -10, -46, -7, -40);
+      ctx.bezierCurveTo(-4, -34, -1, -44, 2, -38);
+      ctx.bezierCurveTo(6, -32, 9, -42, 17, -44);
+    } else {
+      ctx.quadraticCurveTo(-6, -36, 17, -44);
+    }
+    ctx.bezierCurveTo(21, -60, 22, -86, 14, -96);
+    ctx.closePath();
+    ctx.fillStyle = hairD; ctx.fill();
+    ctx.fillStyle = alpha('#ffffff', 0.05);
+    ctx.fillRect(-12, -92, 3, 46);
+  } else if (style === 'bob') {
+    ctx.beginPath();
+    ctx.moveTo(-15.5, -94);
+    ctx.quadraticCurveTo(-19, -78, -17, -70);
+    ctx.quadraticCurveTo(-8, -66, 0, -70);
+    ctx.quadraticCurveTo(8, -66, 17, -70);
+    ctx.quadraticCurveTo(19, -78, 15.5, -94);
+    ctx.closePath();
+    ctx.fillStyle = hairD; ctx.fill();
+  } else if (style === 'pony') {
+    ctx.beginPath();
+    ctx.moveTo(10, -96);
+    ctx.bezierCurveTo(20, -94, 24, -80, 20, -64);
+    ctx.bezierCurveTo(18, -56, 12, -58, 12, -66);
+    ctx.bezierCurveTo(13, -78, 8, -86, 6, -92);
+    ctx.closePath();
+    ctx.fillStyle = hairD; ctx.fill();
+  } else if (style === 'bun') {
+    fCirc(0, -104, 6.4, hairD);
+    fCirc(-1.4, -105, 4.4, hair);
+  }
+
+  /* ---------- legs ---------- */
+  const pantsC = pants;
+  for (const side of [-1, 1]) {
+    const lx = side * 5.2 + (walk ? side * legSwing * 0.7 : side * 0.4);
+    const lift = walk ? Math.max(0, side * swing) * 2.2 : 0;
+    ctx.strokeStyle = pantsC;
+    ctx.lineWidth = 8.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(side * 4.6, -31);
+    ctx.lineTo(lx, -9 - lift);
+    ctx.stroke();
+    // shoe
+    fRR(lx - 5.4, -10 - lift, 11, 8.6, 3.4, '#3a3029');
+    fRect(lx - 4.6, -9.6 - lift, 9.4, 1.6, alpha('#ffffff', 0.14));
+    fRect(lx - 5, -2.6 - lift, 10.6, 1.8, 'rgba(255,255,255,.06)');
+  }
+
+  /* ---------- torso ---------- */
+  ctx.beginPath();
+  ctx.moveTo(-11.6, -66);
+  ctx.quadraticCurveTo(-13.2, -52, -9.8, -32);
+  ctx.quadraticCurveTo(0, -29.4, 9.8, -32);
+  ctx.quadraticCurveTo(13.2, -52, 11.6, -66);
+  ctx.quadraticCurveTo(0, -70.4, -11.6, -66);
+  ctx.closePath();
+  ctx.fillStyle = suit; ctx.fill();
+  // torso shading
+  ctx.fillStyle = alpha('#000000', 0.13);
+  ctx.beginPath();
+  ctx.moveTo(-11.6, -66); ctx.quadraticCurveTo(-13.2, -52, -9.8, -32);
+  ctx.lineTo(-4, -32); ctx.lineTo(-5, -66); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = alpha('#ffffff', 0.10);
+  ctx.beginPath();
+  ctx.moveTo(11.6, -66); ctx.quadraticCurveTo(13.2, -52, 9.8, -32);
+  ctx.lineTo(6, -32); ctx.lineTo(6.5, -66); ctx.closePath(); ctx.fill();
+
+  // shirt / collar
+  ctx.beginPath();
+  ctx.moveTo(-5.4, -68);
+  ctx.quadraticCurveTo(0, -60, 5.4, -68);
+  ctx.lineTo(4.2, -32);
+  ctx.quadraticCurveTo(0, -30.6, -4.2, -32);
+  ctx.closePath();
+  ctx.fillStyle = shirt; ctx.fill();
+  ctx.fillStyle = alpha('#000000', 0.07);
+  ctx.fillRect(-4, -40, 8, 1.6);
+  // lapels
+  ctx.beginPath();
+  ctx.moveTo(-11.4, -66.4); ctx.lineTo(-5.6, -68.2); ctx.lineTo(-3.4, -56); ctx.lineTo(-8.4, -58.4);
+  ctx.closePath();
+  ctx.fillStyle = shade(suit, 0.14); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(11.4, -66.4); ctx.lineTo(5.6, -68.2); ctx.lineTo(3.4, -56); ctx.lineTo(8.4, -58.4);
+  ctx.closePath();
+  ctx.fillStyle = shade(suit, 0.20); ctx.fill();
+
+  // buttons
+  fCirc(0, -49, 1.05, alpha('#000000', 0.28));
+  fCirc(0, -42, 1.05, alpha('#000000', 0.28));
+
+  /* ---------- arms ---------- */
+  const typing = !!o.typing;
+  const hold = o.hold || 'none';
+  for (const side of [-1, 1]) {
+    const shX = side * 10.6, shY = -63;
+    let hx, hy;
+    if (typing) {
+      hx = side * 8.4 + Math.sin(t2 * 9 + side) * 0.5;
+      hy = -45.5 + Math.cos(t2 * 9 + side) * 0.6;
+    } else if (hold !== 'none') {
+      hx = side * (hold === 'tablet' || hold === 'camera' ? 9.5 : 6.5);
+      hy = hold === 'mug' ? (side > 0 ? -44 : -42) : -44;
+    } else if (walk) {
+      hx = side * 12 + side * swing * -1.6;
+      hy = -44 + Math.abs(swing) * 1.2;
+    } else {
+      hx = side * 12.2;
+      hy = -43.5 + Math.sin(t2 * 1.5 + side) * 0.5;
+    }
+    ctx.strokeStyle = shade(suit, -0.05);
+    ctx.lineWidth = 6.6; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(shX, shY);
+    ctx.quadraticCurveTo(side * 12.6, -55, hx, hy);
+    ctx.stroke();
+    fCirc(hx, hy + 0.4, 3.1, skin);
+  }
+
+  /* ---------- neck ---------- */
+  fRect(-3.2, -73, 6.4, 5, skinD);
+  fEll(0, -72, 5.4, 2.4, skinD);
+
+  /* ---------- head ---------- */
+  ctx.beginPath();
+  ctx.ellipse(0, HEAD_Y, HEAD_RX, HEAD_RY, 0, 0, TAU);
+  ctx.fillStyle = skin; ctx.fill();
+  // jaw shading
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_RX, HEAD_RY, 0, 0, TAU); ctx.clip();
+  ctx.fillStyle = alpha(skinD, 0.55);
+  ctx.beginPath(); ctx.ellipse(0, HEAD_Y + 12, 15, 7, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = alpha('#ffffff', 0.16);
+  ctx.beginPath(); ctx.ellipse(-5, HEAD_Y - 8, 9, 6, -0.4, 0, TAU); ctx.fill();
+  ctx.restore();
+  // ears
+  fEll(-HEAD_RX + 1, HEAD_Y + 1.6, 2.6, 3.4, skinD);
+  fEll(HEAD_RX - 1, HEAD_Y + 1.6, 2.6, 3.4, skinD);
+
+  /* ---------- hair cap + bangs ---------- */
+  drawHairFront(style, hair, hairD, hairL, L, t2);
+
+  /* ---------- face ---------- */
+  drawFace(L, t2, blinking, skin, hairD);
+
+  /* ---------- accessories ---------- */
+  if (L.glasses) drawGlasses();
+  if (L.headset) drawHeadset();
+  if (style === 'beanie') drawBeanie(L.hat || '#c9773f');
+
+  /* ---------- held items ---------- */
+  if (hold !== 'none') drawHold(hold, L);
+
+  ctx.restore();
+}
+
+function drawHairFront(style, hair, hairD, hairL, L, t2) {
+  const topY = HEAD_Y - HEAD_RY;
+  // base cap
+  ctx.beginPath();
+  ctx.moveTo(-HEAD_RX - 0.6, HEAD_Y + 2);
+  ctx.bezierCurveTo(-HEAD_RX - 1.2, topY + 1, -HEAD_RX * 0.62, topY - 3.4, 0, topY - 3.4);
+  ctx.bezierCurveTo(HEAD_RX * 0.62, topY - 3.4, HEAD_RX + 1.2, topY + 1, HEAD_RX + 0.6, HEAD_Y + 2);
+  ctx.lineTo(HEAD_RX - 1.2, HEAD_Y - 3.5);
+  ctx.lineTo(HEAD_RX - 3.4, HEAD_Y + 1);
+  ctx.lineTo(6.6, HEAD_Y - 4.6);
+  ctx.quadraticCurveTo(2, HEAD_Y - 9.4, -3.6, HEAD_Y - 5.4);
+  ctx.lineTo(-8.4, HEAD_Y + 0.6);
+  ctx.lineTo(-HEAD_RX + 2.4, HEAD_Y - 4);
+  ctx.closePath();
+  ctx.fillStyle = hair; ctx.fill();
+
+  if (style === 'messy') {
+    for (let i = 0; i < 4; i++) {
+      const a = -2.5 + i * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 8, topY - 1 + Math.sin(a) * 3);
+      ctx.lineTo(Math.cos(a) * 12 + 2, topY - 9 - (i % 2) * 2.5);
+      ctx.lineTo(Math.cos(a) * 15 - 1, topY - 1 + Math.sin(a) * 4);
+      ctx.closePath();
+      ctx.fillStyle = hair; ctx.fill();
+    }
+  }
+  // side locks
+  if (style === 'long' || style === 'wavy' || style === 'bob') {
+    fRR(-HEAD_RX - 1.2, HEAD_Y - 6, 5.2, 16, 2.4, hairD);
+    fRR(HEAD_RX - 4, HEAD_Y - 6, 5.2, 16, 2.4, hairD);
+    fRR(-HEAD_RX - 0.6, HEAD_Y - 6, 3.6, 13, 1.8, hair);
+    fRR(HEAD_RX - 3.4, HEAD_Y - 6, 3.6, 13, 1.8, hair);
+  } else if (style === 'pony' || style === 'bun' || style === 'short' || style === 'messy') {
+    fRR(-HEAD_RX - 0.4, HEAD_Y - 5, 4, 9, 2, hairD);
+    fRR(HEAD_RX - 3.4, HEAD_Y - 5, 4, 9, 2, hairD);
+  }
+  // hair sheen
+  ctx.fillStyle = alpha('#ffffff', 0.20);
+  ctx.beginPath();
+  ctx.ellipse(-4.6, topY + 4.4, 7.4, 2.1, -0.34, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = alpha('#ffffff', 0.10);
+  ctx.beginPath();
+  ctx.ellipse(6.4, topY + 5.4, 4.4, 1.5, 0.3, 0, TAU);
+  ctx.fill();
+  // stray strand for wavy
+  if (style === 'wavy') {
+    ctx.strokeStyle = hairD; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(HEAD_RX - 2, HEAD_Y - 2);
+    ctx.quadraticCurveTo(HEAD_RX + 3, HEAD_Y + 8, HEAD_RX - 1, HEAD_Y + 15);
+    ctx.stroke();
+  }
+}
+
+function drawFace(L, t2, blinking, skin, hairD) {
+  const eyeY = HEAD_Y + 2.4;
+  const eyeX = 6.3;
+  const blinkT = blinking;
+  for (const side of [-1, 1]) {
+    const ex = side * eyeX;
+    if (blinkT) {
+      ctx.strokeStyle = '#3a2a20'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ex - 3.2, eyeY);
+      ctx.quadraticCurveTo(ex, eyeY + 1.4, ex + 3.2, eyeY);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(ex, eyeY, 3.5, 4.6, 0, 0, TAU);
+      ctx.fillStyle = '#fdfaf3'; ctx.fill();
+      // iris
+      const iris = L.eye || '#4a352a';
+      ctx.beginPath(); ctx.ellipse(ex, eyeY + 0.5, 2.75, 3.5, 0, 0, TAU); ctx.fillStyle = iris; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ex, eyeY + 1.6, 1.75, 2.2, 0, 0, TAU); ctx.fillStyle = '#231811'; ctx.fill();
+      // highlights
+      fCirc(ex - 1.1, eyeY - 1.5, 1.25, 'rgba(255,255,255,.95)');
+      fCirc(ex + 1.15, eyeY + 2.1, 0.62, 'rgba(255,255,255,.55)');
+      // upper lash
+      ctx.strokeStyle = hairD; ctx.lineWidth = 1.9; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(ex, eyeY - 0.4, 3.6, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+      ctx.strokeStyle = alpha(hairD, 0.55); ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(ex + side * 3.1, eyeY - 2.2); ctx.lineTo(ex + side * 4.6, eyeY - 3.2); ctx.stroke();
+    }
+    // brow
+    ctx.strokeStyle = alpha(hairD, 0.8); ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ex - 3, eyeY - 6.4);
+    ctx.quadraticCurveTo(ex, eyeY - 7.6, ex + 3, eyeY - 6.2);
+    ctx.stroke();
+    // blush
+    if (L.blush) {
+      ctx.save();
+      ctx.globalAlpha *= 0.42;
+      ctx.beginPath(); ctx.ellipse(ex + side * 5.4, eyeY + 5.4, 3.4, 2.1, 0, 0, TAU);
+      ctx.fillStyle = '#e07a6a'; ctx.fill();
+      ctx.restore();
+    }
+  }
+  // nose
+  ctx.fillStyle = alpha('#b07a58', 0.5);
+  ctx.beginPath(); ctx.ellipse(0, eyeY + 4.6, 1.15, 0.8, 0, 0, TAU); ctx.fill();
+  // mouth
+  const smile = 0.9;
+  ctx.strokeStyle = '#9c5544'; ctx.lineWidth = 1.25; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-1.9, eyeY + 8.1);
+  ctx.quadraticCurveTo(0, eyeY + 8.1 + smile, 1.9, eyeY + 8.1);
+  ctx.stroke();
+}
+
+function drawGlasses() {
+  const eyeY = HEAD_Y + 2.4, eyeX = 6.3;
+  ctx.strokeStyle = '#6e5a42'; ctx.lineWidth = 1.35;
+  for (const side of [-1, 1]) {
+    rr(side * eyeX - 4.6, eyeY - 4.6, 9.2, 8.4, 2.2);
+    ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(-1.7, eyeY - 1); ctx.lineTo(1.7, eyeY - 1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-eyeX - 4.6, eyeY - 2); ctx.lineTo(-HEAD_RX + 1, eyeY - 3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(eyeX + 4.6, eyeY - 2); ctx.lineTo(HEAD_RX - 1, eyeY - 3); ctx.stroke();
+  ctx.fillStyle = 'rgba(190,220,235,.16)';
+  rr(-eyeX - 4, eyeY - 4, 8, 7.4, 2); ctx.fill();
+  rr(eyeX - 4, eyeY - 4, 8, 7.4, 2); ctx.fill();
+}
+
+function drawHeadset() {
+  ctx.strokeStyle = '#3a4049'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, HEAD_Y - 1, HEAD_RX + 2.4, Math.PI * 1.16, Math.PI * 1.84);
+  ctx.stroke();
+  fRR(-HEAD_RX - 5.4, HEAD_Y - 2, 5, 9, 2.4, '#333942');
+  fRR(HEAD_RX + 0.6, HEAD_Y - 2, 5, 9, 2.4, '#333942');
+  fRect(-HEAD_RX - 4.6, HEAD_Y - 0.6, 3.4, 6, alpha('#ffffff', 0.16));
+  // mic
+  ctx.strokeStyle = '#333942'; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(HEAD_RX + 2.6, HEAD_Y + 5);
+  ctx.quadraticCurveTo(HEAD_RX + 4, HEAD_Y + 12, 3.4, HEAD_Y + 11.4);
+  ctx.stroke();
+  fCirc(2.6, HEAD_Y + 11.2, 1.7, '#4a5058');
+}
+
+function drawBeanie(hat) {
+  const topY = HEAD_Y - HEAD_RY;
+  ctx.beginPath();
+  ctx.moveTo(-HEAD_RX - 0.4, HEAD_Y - 4);
+  ctx.bezierCurveTo(-HEAD_RX - 1.4, topY - 2, -8, topY - 7.4, 0, topY - 7.4);
+  ctx.bezierCurveTo(8, topY - 7.4, HEAD_RX + 1.4, topY - 2, HEAD_RX + 0.4, HEAD_Y - 4);
+  ctx.closePath();
+  ctx.fillStyle = hat; ctx.fill();
+  // ribs
+  ctx.strokeStyle = alpha('#000000', 0.14); ctx.lineWidth = 1.2;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 5.2, HEAD_Y - 5.4);
+    ctx.quadraticCurveTo(i * 6.4, topY + 2, i * 3, topY - 6.6);
+    ctx.stroke();
+  }
+  // brim
+  fRR(-HEAD_RX - 1, HEAD_Y - 8, HEAD_RX * 2 + 2, 5.6, 2.4, shade(hat, -0.18));
+  fRect(-HEAD_RX - 1, HEAD_Y - 8, HEAD_RX * 2 + 2, 1.8, shade(hat, 0.22));
+  fCirc(0, topY - 9.6, 3.6, shade(hat, 0.16));
+}
+
+function drawHold(kind, L) {
+  const y = -46;
+  if (kind === 'book') {
+    fRR(-7, y - 3, 14, 9.4, 1.6, '#b5564a');
+    fRR(-5.6, y - 2.2, 11.2, 7.4, 1.2, '#f2e8d2');
+    fRect(-0.6, y - 2.2, 1.2, 7.4, alpha('#b5564a', 0.6));
+    fRect(-5.6, y - 2.2, 11.2, 1.2, alpha('#ffffff', 0.5));
+  } else if (kind === 'clipboard') {
+    fRR(-7.6, y - 4, 15.2, 11, 1.6, '#b99a6b');
+    fRR(-6.4, y - 2.8, 12.8, 8.6, 1.2, '#faf3e1');
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = alpha('#8a6a45', 0.45);
+      ctx.fillRect(-4.8, y - 1 + i * 2.4, 9.6, 0.9);
+    }
+    fRR(-2.4, y - 5.6, 4.8, 2.6, 1, '#8d949f');
+  } else if (kind === 'mug') {
+    fRR(-5.4, y - 4, 10.8, 9, 2.4, '#f4ecdb');
+    fRect(-5.4, y - 4, 10.8, 1.6, '#ffffff');
+    ctx.beginPath(); ctx.arc(6.2, y + 0.6, 3.2, -1.3, 1.3); ctx.strokeStyle = '#f4ecdb'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = alpha('#6b4a2e', 0.85);
+    ctx.beginPath(); ctx.ellipse(0, y - 3.6, 4.4, 1.5, 0, 0, TAU); ctx.fill();
+    // steam
+    ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.1;
+    for (let i = 0; i < 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-2 + i * 4, y - 6);
+      ctx.quadraticCurveTo(-3 + i * 4 + Math.sin(performance.now() / 700 + i) * 1.6, y - 10, -2 + i * 4, y - 13);
+      ctx.stroke();
+    }
+  } else if (kind === 'tablet') {
+    fRR(-8.4, y - 4.6, 16.8, 12.4, 2, '#2b303a');
+    fRR(-7, y - 3.4, 14, 9.6, 1.4, '#3f6f8a');
+    ctx.fillStyle = 'rgba(190,230,245,.5)';
+    for (let i = 0; i < 3; i++) ctx.fillRect(-5.4, y - 1.8 + i * 2.2, 10 - i * 2, 0.9);
+    fRect(-8.4, y - 4.6, 16.8, 1.2, alpha('#ffffff', 0.2));
+  } else if (kind === 'camera') {
+    fRR(-8.6, y - 4, 17.2, 10, 2, '#2f3138');
+    fRect(-8.6, y - 4, 17.2, 1.4, alpha('#ffffff', 0.16));
+    fCirc(-2.4, y + 0.6, 4.4, '#22252b');
+    fCirc(-2.4, y + 0.6, 3, '#5b6470');
+    fCirc(-3.4, y - 0.6, 1.1, 'rgba(255,255,255,.45)');
+    fRR(4.6, y - 2.2, 3.4, 2.4, 0.8, '#4a4f59');
+  }
+}
+
+/* ---------- lying down (휴게실 소파) ---------- */
+function drawSleeping(cx, cy, look, t) {
+  const hair = look.hair || '#2e2630';
+  const skin = look.skin || '#f2d3b4';
+  const suit = look.suit || '#6f8a74';
+  const s = 1.34;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
+  // blanket
+  ctx.beginPath();
+  ctx.ellipse(-4, -6, 31, 12, 0, 0, TAU);
+  ctx.fillStyle = '#c9b58f'; ctx.fill();
+  ctx.fillStyle = alpha('#ffffff', 0.12);
+  ctx.beginPath(); ctx.ellipse(-8, -11, 20, 5, 0, 0, TAU); ctx.fill();
+  // body under blanket
+  fEll(-6, -13, 19, 7.4, suit);
+  // head on the pillow
+  fEll(-20, -18, 5, 4, '#f7efdc');
+  ctx.beginPath(); ctx.ellipse(-17, -16, 9.4, 9, 0, 0, TAU);
+  ctx.fillStyle = skin; ctx.fill();
+  // hair
+  ctx.beginPath();
+  ctx.ellipse(-18, -19.4, 9.8, 8.4, -0.15, Math.PI * 0.92, Math.PI * 2.06);
+  ctx.fillStyle = hair; ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-21, -13, 6.4, 6.6, 0, 0, TAU);
+  ctx.fillStyle = hair; ctx.fill();
+  // closed eyes
+  ctx.strokeStyle = '#3a2a20'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(-14.6, -16.4, 2.2, 0.25, Math.PI - 0.25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-10.6, -16.6, 2.2, 0.25, Math.PI - 0.25); ctx.stroke();
+  // blush + mouth
+  ctx.fillStyle = 'rgba(224,122,106,.30)';
+  ctx.beginPath(); ctx.ellipse(-13, -12, 2.6, 1.6, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(156,85,68,.8)'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(-12.4, -10.6); ctx.quadraticCurveTo(-11.4, -10.2, -10.4, -10.8); ctx.stroke();
+  ctx.restore();
+  // Zzz
+  const zt = (t * 0.55) % 1;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, 1 - zt) * 0.9;
+  const zx = cx + 22 + zt * 10, zy = cy - 26 - zt * 20;
+  txt('z', zx, zy, 9 + zt * 5, 'rgba(226,238,246,.9)', { weight: 700, mono: true });
+  ctx.restore();
+}
+
+/* =========================================================
+   STAFF MODEL — 로컬 저장 · 추가 · 수정
+   ========================================================= */
+const STORE_KEY = 'frameAiOfficeDemo.v1';
+const DEFAULT_PROMPT = `우리 영어학원 원장 업무를 도와줘.
+
+[역할]
+( 이 동료가 맡은 일을 한 줄로 적어 주세요 )
+
+[요청]
+( 여기에 요청을 붙여넣기 )`;
+const HAIR_COLORS = ['#2e2630', '#5a3a2c', '#a8743f', '#211d22', '#6d4a34', '#6b5644'];
+const SUIT_COLORS = ['#c06a52', '#3d5a73', '#6b7d55', '#8a6f9e', '#b9a486', '#6f8a74'];
+const SKIN_COLORS = [
+  ['#f2cdaa', '#dfb894'], ['#eec9a6', '#d9b28c'],
+  ['#f6d8bb', '#e2bd9c'], ['#eec4a0', '#d6a982']
+];
+const HAIR_STYLES = ['long', 'short', 'pony', 'bob', 'bun', 'wavy', 'messy', 'beanie'];
+const CMD_EX = {
+  arin: '예: 겨울방학 4주 리딩 커리큘럼 짜줘',
+  junho: '예: 이 지문으로 5지선다 8문항 내줘',
+  seoyeon: '예: 중2 오답 유형 분류표 만들어줘',
+  jimin: '예: 성취리포트 학부모 코멘트 다듬어줘',
+  hayun: '예: 교습비 인상 안내 카톡 써줘',
+  minjae: '예: 이번 주 숙제 미제출 명단 뽑아줘',
+  taeo: '예: 학원 모집 릴스 30초 대본 써줘',
+  kloy: '예: 우리 지역 경쟁학원 3곳 최근 소식 조사해줘'
+};
+
+function normalizeChar(raw) {
+  if (!raw || !raw.id) return null;
+  const L = raw.look || {};
+  const look = {
+    hair: L.hair || '#2e2630',
+    style: L.style || 'short',
+    skin: L.skin || '#f2cdaa',
+    skin2: L.skin2 || '#dfb894',
+    suit: L.suit || '#3d5a73',
+    shirt: L.shirt || '#f5ead6',
+    pants: L.pants || '#3a4560',
+    hold: L.hold || 'none',
+    seed: Number(L.seed) || 1
+  };
+  if (L.glasses) look.glasses = true;
+  if (L.blush) look.blush = true;
+  if (L.headset) look.headset = true;
+  if (L.hat) look.hat = L.hat;
+  const links = (Array.isArray(raw.links) ? raw.links : [])
+    .filter(l => l && l.url).slice(0, 2)
+    .map(l => ({ label: String(l.label || '링크'), url: String(l.url) }));
+  const tasks = (Array.isArray(raw.tasks) && raw.tasks.length) ? raw.tasks.slice(0, 3).map(String) : ['새 업무를 준비하는 중'];
+  return {
+    id: String(raw.id),
+    name: String(raw.name || '새 동료'),
+    tag: String(raw.tag || 'AI 동료'),
+    room: ROOMS[raw.room] ? raw.room : 'A',
+    x: Number(raw.x) || ROOMS.A.x + 120,
+    y: Number(raw.y) || ROOMS.A.y + 360,
+    look, desc: String(raw.desc || ''), tasks,
+    rest: String(raw.rest || '휴게실에서 잠깐 쉬는 중'),
+    prompt: String(raw.prompt || DEFAULT_PROMPT),
+    links,
+    startRest: !!raw.startRest,
+    custom: !!raw.custom
+  };
+}
+
+/* 저장된 동료 목록이 있으면 기본 8명을 대체 */
+(function loadStaff() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.chars)) return;
+    const list = data.chars.map(normalizeChar).filter(Boolean);
+    if (!list.length) return;
+    CHARS.length = 0;
+    list.forEach(c => CHARS.push(c));
+  } catch (e) { }
+})();
+
+function saveStaff() {
+  try {
+    const chars = CHARS.map(c => {
+      const p = PMAP[c.id];
+      return {
+        id: c.id, name: c.name, tag: c.tag,
+        room: p ? p.homeRoom : c.room,
+        x: p ? p.homeX : c.x, y: p ? p.homeY : c.y,
+        look: c.look, desc: c.desc, tasks: c.tasks, rest: c.rest,
+        prompt: c.prompt, links: c.links,
+        startRest: !!c.startRest, custom: !!c.custom
+      };
+    });
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, chars }));
+  } catch (e) { }
+}
+
+/* 방마다 캐릭터를 놓을 자리 — 앞쪽 빈 바닥부터 차례로 */
+const ROOM_SLOTS = {
+  A: [[120, 392], [248, 392], [376, 392], [500, 392], [604, 352], [92, 348], [430, 348], [300, 350]],
+  C: [[120, 824], [248, 824], [376, 824], [500, 824], [596, 790], [92, 776], [430, 786]],
+  B: [[860, 398], [980, 398], [1104, 398], [1216, 398], [1332, 398], [1350, 324], [860, 322], [1000, 320]],
+  D: [[1080, 828], [1200, 828], [1320, 828], [1340, 764], [900, 764], [1180, 700], [1080, 676], [960, 700]]
+};
+function pickSlot(room, excludeId) {
+  const r = ROOMS[room] || ROOMS.A;
+  const slots = ROOM_SLOTS[room] || ROOM_SLOTS.A;
+  const occupied = people.filter(p => p.id !== excludeId && p.homeRoom === room);
+  let fallback = null, fallbackD = -1;
+  for (const [x, y] of slots) {
+    let d = 1e9;
+    for (const p of occupied) d = Math.min(d, Math.hypot(p.homeX - x, p.homeY - y));
+    if (d >= 88) return { x, y };
+    if (d > fallbackD) { fallbackD = d; fallback = { x, y }; }
+  }
+  return fallback || { x: r.x + 120, y: r.y + r.h - 60 };
+}
+
+const CMAP = Object.fromEntries(CHARS.map(c => [c.id, c]));
+
+/* 지금 하는 일 한 줄 (설명이 같은 말이면 한 번만) */
+function doLine(c, p) {
+  const task = p.mode === 'rest' ? c.rest : c.tasks[Math.floor(state.t / 5) % c.tasks.length];
+  return c.desc && c.desc !== task ? task + ' — ' + c.desc : task;
+}
+
+/* ---------- runtime state ---------- */
+const state = {
+  focus: 'all',
+  speed: 1,
+  sfx: false,
+  selected: null,
+  t: 0,
+  nextTalk: 2.4,
+  talker: null,
+  talkUntil: 0
+};
+const cam = { z: 1, ox: 0, oy: 0, tz: 1, tox: 0, toy: 0 };
+
+const people = CHARS.map((c, i) => ({
+  id: c.id, room: c.room, x: c.x, y: c.y,
+  homeRoom: c.room, homeX: c.x, homeY: c.y,
+  mode: c.startRest ? 'rest' : 'work',
+  queue: [], moving: false, restSpot: null,
+  phase: i * 1.37, alpha: 1, portal: null
+}));
+const PMAP = Object.fromEntries(people.map(p => [p.id, p]));
+
+/* rest spots in 휴게실 (world coords) */
+const REST_SPOTS = [
+  { x: 892, y: 374 },
+  { x: 958, y: 352 },
+  { x: 1024, y: 388 },
+  { x: 1088, y: 360 },
+  { x: 1148, y: 392 },
+  { x: 972, y: 406 },
+  { x: 1046, y: 410 }
+];
+const DOOR = { A: { x: 394, y: 424 }, C: { x: 394, y: 858 }, B: { x: 1098, y: 424 }, D: { x: 1098, y: 858 } };
+const KLOY_BED = { x: 1296, y: 266 };
+
+/* ---------- movement ---------- */
+function freeSpot(id) {
+  const used = new Set(people.filter(p => p.id !== id && p.restSpot).map(p => p.restSpot.idx));
+  for (let i = 0; i < REST_SPOTS.length; i++) if (!used.has(i)) return { ...REST_SPOTS[i], idx: i };
+  return { ...REST_SPOTS[0], idx: 0 };
+}
+function sendRest(id) {
+  const p = PMAP[id];
+  if (p.mode === 'rest' || p.moving) return;
+  if (p.id === 'kloy') { p.mode = 'rest'; p.restSpot = null; syncUI(); return; }
+  const spot = freeSpot(id);
+  p.restSpot = spot;
+  p.mode = 'moving';
+  p.queue = [];
+  p.moving = true;
+  if (p.room !== 'B') {
+    p.queue.push({ x: DOOR[p.room].x, y: DOOR[p.room].y, portal: { x: DOOR.B.x, y: DOOR.B.y, room: 'B' } });
+  }
+  p.queue.push({ x: spot.x, y: spot.y, room: 'B', end: 'rest' });
+  beep(620, 0.05);
+  syncUI();
+}
+function sendWork(id) {
+  const p = PMAP[id];
+  if (p.mode === 'work' || p.moving) return;
+  if (p.id === 'kloy') { p.mode = 'work'; p.restSpot = null; syncUI(); return; }
+  p.restSpot = null;
+  p.mode = 'moving';
+  p.queue = [];
+  p.moving = true;
+  if (p.room !== 'B') {
+    p.queue.push({ x: DOOR[p.room].x, y: DOOR[p.room].y, portal: { x: DOOR.B.x, y: DOOR.B.y, room: 'B' } });
+  }
+  p.queue.push({ x: p.homeX, y: p.homeY, room: p.homeRoom, end: 'work' });
+  beep(760, 0.05);
+  syncUI();
+}
+function updateMovement(dt) {
+  let changed = false;
+  for (const p of people) {
+    if (p.portal) {
+      p.portal.t -= dt;
+      const half = p.portal.half;
+      p.alpha = clamp(1 - (1 - Math.abs(p.portal.t - half) / half), 0, 1);
+      if (p.portal.t <= half && !p.portal.done) {
+        p.x = p.portal.to.x; p.y = p.portal.to.y; p.room = p.portal.to.room;
+        p.portal.done = true;
+      }
+      if (p.portal.t <= 0) { p.portal = null; p.alpha = 1; }
+      continue;
+    }
+    if (!p.queue.length) {
+      if (p.moving) { p.moving = false; if (p.mode === 'moving') p.mode = 'work'; changed = true; }
+      continue;
+    }
+    const wp = p.queue[0];
+    const dx = wp.x - p.x, dy = wp.y - p.y;
+    const dist = Math.hypot(dx, dy);
+    const sp = 150 * dt;
+    if (dist <= Math.max(sp, 1.2)) {
+      p.x = wp.x; p.y = wp.y;
+      p.queue.shift();
+      if (wp.portal) {
+        p.portal = { t: 0.38, half: 0.19, to: wp.portal };
+        continue;
+      }
+      if (wp.room) p.room = wp.room;
+      if (!p.queue.length) {
+        p.moving = false;
+        p.mode = wp.end === 'work' ? 'work' : 'rest';
+        changed = true;
+      }
+    } else {
+      p.x += dx / dist * sp;
+      p.y += dy / dist * sp;
+    }
+  }
+  if (changed) syncUI();
+}
+
+/* ---------- talking bubbles ---------- */
+function updateTalk(t) {
+  if (t > state.nextTalk) {
+    const pool = people.filter(p => p.id !== 'kloy' || p.mode === 'work');
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    state.talker = pick.id;
+    state.talkUntil = t + 4.4;
+    state.nextTalk = t + 6.4 + Math.random() * 3.2;
+  }
+}
+
+/* ---------- static art caches (rooms are re-drawn only on resize / focus) ---------- */
+const roomCache = {};
+let cacheQ = 0;
+const focusCache = { key: null, q: 0, canvas: null, x: 0, y: 0, w: 0, h: 0 };
+const MARGIN = 46;
+
+function renderRoom(k, q) {
+  const r = ROOMS[k];
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round((r.w + MARGIN * 2) * q));
+  c.height = Math.max(1, Math.round((r.h + MARGIN * 2) * q));
+  const g = c.getContext('2d');
+  const prev = ctx;
+  ctx = g;
+  g.scale(q, q);
+  g.translate(-(r.x - MARGIN), -(r.y - MARGIN));
+  if (k === 'A') roomA(1); else if (k === 'B') roomB(1); else if (k === 'C') roomC(1); else roomD(1);
+  ctx = prev;
+  return { canvas: c, x: r.x - MARGIN, y: r.y - MARGIN, w: r.w + MARGIN * 2, h: r.h + MARGIN * 2 };
+}
+function buildRoomCaches(q) {
+  cacheQ = q;
+  LIVE.clocks.length = 0;
+  LIVE.windows.length = 0;
+  LIVE.arcade = null;
+  _gc.clear();
+  for (const k of ROOM_ORDER) roomCache[k] = renderRoom(k, q);
+  _gc.clear();
+}
+function ensureFocusCache(k, q) {
+  if (focusCache.key === k && Math.abs(focusCache.q - q) < 0.01 && focusCache.canvas) return;
+  LIVE.clocks.length = 0;
+  LIVE.windows.length = 0;
+  LIVE.arcade = null;
+  _gc.clear();
+  const rc = renderRoom(k, q);
+  focusCache.key = k; focusCache.q = q;
+  focusCache.canvas = rc.canvas;
+  focusCache.x = rc.x; focusCache.y = rc.y; focusCache.w = rc.w; focusCache.h = rc.h;
+  _gc.clear();
+}
+
+function drawArcadeLive(a, t) {
+  if (!a) return;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(a.x, a.y, a.w, a.h); ctx.clip();
+  for (let i = 0; i < 22; i++) {
+    const sx = a.x + ((i * 37 + t * 30) % a.w);
+    const sy = a.y + ((i * 13) % (a.h - 4)) + 2;
+    ctx.fillStyle = 'rgba(180,235,220,.5)';
+    ctx.fillRect(sx, sy, 1.8, 1.8);
+  }
+  const px = a.x + a.w / 2 + Math.sin(t * 1.6) * (a.w * 0.22);
+  fPoly([[px, a.y + a.h - 14], [px - 7, a.y + a.h - 6], [px + 7, a.y + a.h - 6]], '#9fe8d2');
+  ctx.fillRect(px - 1, a.y + a.h - 20, 2, 6);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = ['#f2b3d0', '#ffe6a8', '#9fd0e8'][i];
+    const ex = a.x + 8 + i * (a.w / 4) + Math.sin(t * 1.2 + i) * 6;
+    ctx.fillRect(ex, a.y + 6 + Math.sin(t * 2 + i) * 2, 6, 4);
+  }
+  ctx.restore();
+}
+
+let lastT = performance.now();
+let dotPattern = null;
+function makeDots() {
+  const c = document.createElement('canvas');
+  c.width = 48; c.height = 48;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,.05)';
+  g.beginPath(); g.arc(24, 24, 1.1, 0, TAU); g.fill();
+  return ctx.createPattern(c, 'repeat');
+}
+
+function frame(now) {
+  const raw = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  const dt = raw * state.speed;
+  state.t += dt;
+  const t = state.t;
+
+  updateMovement(dt);
+  updateTalk(t);
+
+  cam.z += (cam.tz - cam.z) * Math.min(1, dt * 8);
+  cam.ox += (cam.tox - cam.ox) * Math.min(1, dt * 8);
+  cam.oy += (cam.toy - cam.oy) * Math.min(1, dt * 8);
+  if (Math.abs(cam.z - cam.tz) < 0.004) cam.z = cam.tz;
+
+  if (Math.abs(cacheQ - K) > 0.004) buildRoomCaches(K);
+
+  const S = K;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#0e1116';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
+  // world transform
+  const sc = cam.z * S;
+  ctx.setTransform(sc, 0, 0, sc, -cam.ox * cam.z * S, -cam.oy * cam.z * S);
+
+  // backdrop
+  if (!dotPattern) dotPattern = makeDots();
+  ctx.fillStyle = '#101319';
+  ctx.fillRect(cam.ox - 60, cam.oy - 60, W / cam.z + 120, H / cam.z + 120);
+  ctx.fillStyle = dotPattern;
+  ctx.fillRect(cam.ox - 60, cam.oy - 60, W / cam.z + 120, H / cam.z + 120);
+
+  // rooms from cache
+  for (const k of ROOM_ORDER) {
+    const c = roomCache[k];
+    if (c) ctx.drawImage(c.canvas, c.x, c.y, c.w, c.h);
+  }
+  // high-res version of the focused room
+  if (state.focus !== 'all' && cam.z > 1.86) {
+    ensureFocusCache(state.focus, K * 2);
+    if (focusCache.key === state.focus) {
+      const f = focusCache;
+      ctx.drawImage(f.canvas, f.x, f.y, f.w, f.h);
+    }
+  }
+
+  // live details on top of the cached art
+  for (const c of LIVE.clocks) drawClockHands(c);
+  drawArcadeLive(LIVE.arcade, t);
+  for (const w of LIVE.windows) drawWindowLive(w, t);
+
+  drawPeople(t);
+
+  // matte while focused on one room
+  const matteA = Math.min(1, Math.max(0, (cam.z - 1.12) / 0.5));
+  if (state.focus !== 'all' && matteA > 0.02) {
+    const r = ROOMS[state.focus];
+    const vx = cam.ox - 60, vy = cam.oy - 60;
+    const vw = W / cam.z + 120, vh = H / cam.z + 120;
+    ctx.save();
+    ctx.globalAlpha = matteA;
+    ctx.fillStyle = '#0b0e13';
+    ctx.fillRect(vx, vy, vw, r.y - vy);
+    ctx.fillRect(vx, r.y + r.h, vw, vy + vh - (r.y + r.h));
+    ctx.fillRect(vx, r.y, r.x - vx, r.h);
+    ctx.fillRect(r.x + r.w, r.y, vx + vw - (r.x + r.w), r.h);
+    ctx.restore();
+  }
+
+  // vignette
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(vignette(), 0, 0, cv.width, cv.height);
+
+  syncOverlay();
+  requestAnimationFrame(frame);
+}
+
+let _vign = null, _vignW = 0;
+function vignette() {
+  if (_vign && _vignW === cv.width) return _vign;
+  const c = document.createElement('canvas');
+  c.width = Math.round(cv.width / 2); c.height = Math.round(cv.height / 2);
+  const g = c.getContext('2d');
+  const vg = g.createRadialGradient(c.width / 2, c.height / 2, c.height * 0.38,
+    c.width / 2, c.height / 2, c.height * 0.95);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,.42)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, c.width, c.height);
+  _vign = c; _vignW = cv.width;
+  return c;
+}
+
+function drawPeople(t) {
+  const list = people.slice().sort((a, b) => a.y - b.y);
+  for (const p of list) {
+    const c = CMAP[p.id];
+    if (p.id === 'kloy') {
+      if (p.mode === 'rest') { drawSleeping(KLOY_BED.x, KLOY_BED.y, c.look, t); continue; }
+      drawChibi(KLOY_BED.x, KLOY_BED.y + 34, 104, t, { hold: 'tablet', seed: 3, alpha: p.alpha, blink: (t % 4.6) > 4.3 });
+      continue;
+    }
+    const resting = p.mode === 'rest';
+    const typing = p.mode === 'work' && !p.moving && (p.id === 'junho' || p.id === 'jimin' || p.id === 'minjae');
+    drawChibi(p.x, p.y, c.look, t, {
+      hold: p.moving ? 'none' : (resting ? 'mug' : (c.look.hold || 'none')),
+      typing, walk: p.moving, phase: p.phase + t * 6.4, seed: c.look.seed || 1,
+      alpha: p.alpha, blink: (t * 1.0 + p.phase) % 4.3 > 4.16,
+      scale: 104
+    });
+  }
+}
+/* =========================================================
+   OVERLAY (DOM) — room labels · name tags · speech bubbles
+   ========================================================= */
+const overlay = document.getElementById('overlay');
+const elTags = {}, elBubbles = {}, elLabels = {};
+
+function buildOverlay() {
+  overlay.innerHTML = '';
+  for (const k in elTags) delete elTags[k];
+  for (const k in elBubbles) delete elBubbles[k];
+  CHARS.forEach(c => {
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.textContent = c.name;
+    overlay.appendChild(tag);
+    elTags[c.id] = tag;
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    overlay.appendChild(b);
+    elBubbles[c.id] = b;
+  });
+}
+function worldToScreen(wx, wy) {
+  const rect = cv.getBoundingClientRect();
+  const s = rect.width / W;
+  return { x: (wx - cam.ox) * cam.z * s, y: (wy - cam.oy) * cam.z * s, s };
+}
+function syncOverlay() {
+  const rect = cv.getBoundingClientRect();
+  if (!rect.width) return;
+  const sc = rect.width / W;
+  const t = state.t;
+  CHARS.forEach(c => {
+    const p = PMAP[c.id];
+    let tagY = p.y + 2, anchorY = p.y - 108, anchorX = p.x;
+    if (p.id === 'kloy' && p.mode === 'rest') {
+      tagY = KLOY_BED.y + 26; anchorY = KLOY_BED.y - 22; anchorX = KLOY_BED.x + 8;
+    }
+    const tagA = worldToScreen(p.x, tagY);
+    const tag = elTags[c.id];
+    tag.style.transform = `translate(${tagA.x}px, ${tagA.y}px) translate(-50%, 0)`;
+    tag.style.opacity = p.alpha < 0.9 ? p.alpha : 1;
+    const b = elBubbles[c.id];
+    let show = false, text = '';
+    if (state.selected === c.id) {
+      show = true;
+      text = p.mode === 'rest' ? c.rest : c.tasks[Math.floor(t / 5) % c.tasks.length];
+    } else if (state.talker === c.id && t < state.talkUntil) {
+      show = true;
+      text = p.mode === 'rest' ? c.rest : c.tasks[Math.floor(t / 5) % c.tasks.length];
+    }
+    if (show) {
+      const a = worldToScreen(anchorX, anchorY);
+      b.textContent = text;
+      b.classList.add('show');
+      b.classList.toggle('rest', p.mode === 'rest');
+      b.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%) translateY(-4px)`;
+    } else {
+      b.classList.remove('show');
+    }
+  });
+}
+
+/* =========================================================
+   PORTRAITS
+   ========================================================= */
+function portrait(g, look, cw, ch, big) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const bg = g.createLinearGradient(0, 0, 0, ch);
+  bg.addColorStop(0, '#1d222b');
+  bg.addColorStop(0.6, '#171b22');
+  bg.addColorStop(1, '#0f1216');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, cw, ch);
+  const rg = g.createRadialGradient(cw * 0.5, ch * 0.12, 1, cw * 0.5, ch * 0.22, ch * 1.05);
+  rg.addColorStop(0, 'rgba(232,201,142,.20)');
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, cw, ch);
+  // floor line
+  g.fillStyle = 'rgba(255,255,255,.05)';
+  g.fillRect(0, ch - 1, cw, 1);
+
+  const prev = ctx;
+  ctx = g;
+  const s = (ch - 4) / 82;
+  const scale = 104 * s;
+  const fy = ch + 26 * s;
+  for (let i = 0; i < 2; i++) {
+    drawChibi(cw / 2 + (i ? 0 : 0), fy, look, 0, { scale, seed: 1, blink: false });
+    break;
+  }
+  ctx = prev;
+}
+
+const staffList = document.getElementById('staffList');
+function buildStaff() {
+  staffList.innerHTML = '';
+  CHARS.forEach(c => {
+    const li = document.createElement('li');
+    li.className = 'row';
+    li.dataset.id = c.id;
+    li.innerHTML = `
+      <canvas width="80" height="92"></canvas>
+      <div>
+        <div class="nm">${c.name}<em>${c.tag}</em></div>
+        <div class="rl">${c.desc}</div>
+        <div class="st on"><i></i><span>작업 중</span></div>
+      </div>
+      <button class="mini">휴식</button>`;
+    staffList.appendChild(li);
+    paintListPortrait(li.querySelector('canvas'), c.look);
+    li.addEventListener('click', e => {
+      if (e.target.classList.contains('mini')) return;
+      select(c.id);
+    });
+    li.querySelector('.mini').addEventListener('click', e => {
+      e.stopPropagation();
+      const p = PMAP[c.id];
+      if (p.mode === 'rest') sendWork(c.id); else sendRest(c.id);
+      beep(520, 0.04);
+    });
+  });
+  const cnt = document.getElementById('staffCount');
+  if (cnt) cnt.textContent = CHARS.length;
+  const kb = document.querySelector('.kicker b');
+  if (kb) kb.textContent = CHARS.length + '명의 동료가 일하는 중';
+}
+function paintListPortrait(canvas, look) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const cw = 40, ch = 46;
+  canvas.width = Math.round(cw * dpr);
+  canvas.height = Math.round(ch * dpr);
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  portrait(g, look, cw, ch, false);
+}
+const drawer = document.getElementById('drawer');
+const bigPortrait = document.getElementById('bigPortrait');
+function paintBig(c) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const cw = 64, ch = 76;
+  bigPortrait.width = Math.round(cw * dpr);
+  bigPortrait.height = Math.round(ch * dpr);
+  const g = bigPortrait.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  portrait(g, c.look, cw, ch, true);
+}
+
+/* =========================================================
+   SELECTION / DRAWER
+   ========================================================= */
+function select(id) {
+  state.selected = id;
+  const c = CMAP[id], p = PMAP[id];
+  drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  document.getElementById('pName').textContent = c.name;
+  document.getElementById('pRole').textContent = c.tag;
+  document.getElementById('pRoom').textContent = ROOMS[p.room].name;
+  document.getElementById('pDo').textContent = doLine(c, p);
+  document.getElementById('pPrompt').textContent = c.prompt;
+  const cmd = document.getElementById('pCmd');
+  cmd.placeholder = CMD_EX[c.id] || ('예: ' + c.tag + ' 업무 도와줘');
+  cmd.value = cmdDraft[c.id] || '';
+  const linkSect = document.getElementById('linkSect');
+  const box = document.getElementById('pLinks');
+  const links = c.links || [];
+  box.innerHTML = '';
+  if (links.length) {
+    linkSect.style.display = '';
+    links.forEach((l, i) => {
+      const a = document.createElement('a');
+      a.className = 'linkBtn' + (i ? ' alt' : '');
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.href = l.url;
+      a.innerHTML = `${l.label}<small>↗</small>`;
+      box.appendChild(a);
+    });
+  } else {
+    linkSect.style.display = 'none';
+  }
+  paintBig(c);
+  updateStatusUI();
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('sel', r.dataset.id === id));
+  beep(880, 0.03);
+}
+function updateStatusUI() {
+  const id = state.selected;
+  if (!id) return;
+  const c = CMAP[id], p = PMAP[id];
+  const stat = document.getElementById('pStat');
+  const resting = p.mode === 'rest';
+  stat.className = 'pStat ' + (resting ? 'off' : 'on');
+  stat.querySelector('span').textContent = p.moving ? '이동 중' : (resting ? '휴식 중' : '작업 중');
+  document.getElementById('pRoom').textContent = ROOMS[p.room].name;
+  document.getElementById('pDo').textContent = doLine(c, p);
+  const tg = document.getElementById('pToggle');
+  tg.textContent = resting ? '업무 복귀' : '휴게실로 보내기';
+  tg.classList.toggle('back', resting);
+}
+function syncUI() {
+  CHARS.forEach(c => {
+    const p = PMAP[c.id];
+    const row = document.querySelector(`.row[data-id="${c.id}"]`);
+    if (!row) return;
+    const st = row.querySelector('.st');
+    st.className = 'st ' + (p.mode === 'rest' ? 'off' : 'on');
+    st.querySelector('span').textContent = p.moving ? '이동 중' : (p.mode === 'rest' ? '휴식 중' : '작업 중');
+    const btn = row.querySelector('.mini');
+    btn.textContent = p.mode === 'rest' ? '복귀' : '휴식';
+    btn.classList.toggle('rest', p.mode === 'rest');
+    row.classList.toggle('dim', state.focus !== 'all' && p.room !== state.focus);
+  });
+  const w = people.filter(p => p.mode !== 'rest' && p.mode !== 'moving').length;
+  const rr = people.filter(p => p.mode === 'rest').length;
+  document.getElementById('footStat').textContent = `WORKING ${w} · RESTING ${rr}`;
+  updateStatusUI();
+}
+
+/* ---------- camera ---------- */
+function setFocus(k) {
+  state.focus = k;
+  document.querySelectorAll('#roomTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.room === k)));
+  if (k === 'all') { cam.tz = 1; cam.tox = 0; cam.toy = 0; }
+  else {
+    const r = ROOMS[k];
+    cam.tz = 2;
+    cam.tox = r.x + r.w / 2 - W / 4;
+    cam.toy = r.y + r.h / 2 - H / 4;
+  }
+  syncUI();
+  beep(440, 0.03);
+}
+
+/* ---------- audio ---------- */
+let actx = null;
+function beep(freq, dur) {
+  if (!state.sfx) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.value = 0.03;
+    o.connect(g); g.connect(actx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + (dur || 0.05));
+    o.stop(actx.currentTime + (dur || 0.06));
+  } catch (e) { }
+}
+
+/* ---------- fit ---------- */
+function fit() {
+  const panel = document.querySelector('.scenePanel');
+  const scene = document.getElementById('scene');
+  const availW = panel.clientWidth - 2;
+  const footH = 34;
+  const availH = Math.max(220, window.innerHeight - panel.getBoundingClientRect().top - footH - 26);
+  let w;
+  if (window.innerWidth <= 1080) {
+    w = availW;
+  } else {
+    w = Math.min(availW, availH * (W / H));
+  }
+  scene.style.width = Math.floor(w) + 'px';
+  scene.style.height = Math.floor(w * H / W) + 'px';
+  const c = document.getElementById('sceneCanvas');
+  c.style.width = '100%';
+  c.style.height = '100%';
+  const side = document.querySelector('.sidebar');
+  if (window.innerWidth > 1080) side.style.height = Math.floor(w * H / W + 34) + 'px';
+  else side.style.height = '';
+  resizeCanvas();
+}
+
+/* ---------- events ---------- */
+document.getElementById('roomTabs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) setFocus(b.dataset.room);
+});
+document.getElementById('speedBtn').addEventListener('click', e => {
+  state.speed = state.speed === 1 ? 2 : 1;
+  e.target.textContent = state.speed + 'x';
+  e.target.dataset.on = state.speed === 2 ? '1' : '0';
+  beep(660, 0.03);
+});
+document.getElementById('sfxBtn').addEventListener('click', e => {
+  state.sfx = !state.sfx;
+  e.target.textContent = state.sfx ? 'SFX ON' : 'SFX OFF';
+  e.target.dataset.on = state.sfx ? '1' : '0';
+  if (state.sfx) beep(880, 0.04);
+});
+document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
+function closeDrawer() {
+  drawer.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  state.selected = null;
+  document.querySelectorAll('.row').forEach(r => r.classList.remove('sel'));
+}
+document.getElementById('pToggle').addEventListener('click', () => {
+  if (!state.selected) return;
+  const p = PMAP[state.selected];
+  if (p.mode === 'rest') sendWork(state.selected); else sendRest(state.selected);
+  updateStatusUI();
+});
+document.getElementById('copyBtn').addEventListener('click', async e => {
+  if (!state.selected) return;
+  const btn = e.currentTarget;
+  const ok = await copyText(CMAP[state.selected].prompt);
+  btn.textContent = ok ? '복사했어요 ✓' : '복사 실패';
+  btn.classList.add('done');
+  setTimeout(() => { btn.textContent = '프롬프트 복사'; btn.classList.remove('done'); }, 1600);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (editor.classList.contains('open')) closeEditor(); else closeDrawer();
+});
+
+cv.addEventListener('click', e => {
+  const rect = cv.getBoundingClientRect();
+  const cxp = (e.clientX - rect.left) / rect.width * W;
+  const cyp = (e.clientY - rect.top) / rect.height * H;
+  const wx = cam.ox + cxp / cam.z;
+  const wy = cam.oy + cyp / cam.z;
+  let best = null, bestD = 1e9;
+  CHARS.forEach(c => {
+    const p = PMAP[c.id];
+    const px = (p.id === 'kloy' && p.mode === 'rest') ? KLOY_BED.x : p.x;
+    const py = (p.id === 'kloy' && p.mode === 'rest') ? KLOY_BED.y : p.y;
+    const d = Math.hypot(wx - px, (wy - (py - 50)) * 0.8);
+    const inBox = Math.abs(wx - px) < 22 && wy > py - 116 && wy < py + 8;
+    if (inBox && d < bestD) { best = c.id; bestD = d; }
+  });
+  if (best) select(best);
+  else closeDrawer();
+});
+cv.addEventListener('mousemove', e => {
+  const rect = cv.getBoundingClientRect();
+  const cxp = (e.clientX - rect.left) / rect.width * W;
+  const cyp = (e.clientY - rect.top) / rect.height * H;
+  const wx = cam.ox + cxp / cam.z;
+  const wy = cam.oy + cyp / cam.z;
+  let hit = false;
+  CHARS.forEach(c => {
+    const p = PMAP[c.id];
+    const px = (p.id === 'kloy' && p.mode === 'rest') ? KLOY_BED.x : p.x;
+    const py = (p.id === 'kloy' && p.mode === 'rest') ? KLOY_BED.y : p.y;
+    if (Math.abs(wx - px) < 22 && wy > py - 116 && wy < py + 8) hit = true;
+  });
+  cv.style.cursor = hit ? 'pointer' : 'default';
+});
+window.addEventListener('resize', () => { fit(); });
+
+/* =========================================================
+   클로드 바로 실행 · 동료 추가/수정
+   ========================================================= */
+const toastEl = document.getElementById('toast');
+let toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.top = '-1000px';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { }
+  document.body.removeChild(ta);
+  return ok;
+}
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { }
+  return legacyCopy(text);
+}
+
+const cmdDraft = {};
+const pCmd = document.getElementById('pCmd');
+pCmd.addEventListener('input', () => { if (state.selected) cmdDraft[state.selected] = pCmd.value; });
+pCmd.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('runBtn').click(); }
+});
+
+function runWithClaude() {
+  if (!state.selected) return;
+  const c = CMAP[state.selected];
+  const cmd = pCmd.value.trim();
+  const combined = cmd ? c.prompt + '\n\n[원장님 요청]\n' + cmd : c.prompt;
+  const url = 'https://claude.ai/new?q=' + encodeURIComponent(combined);
+  window.open(url, '_blank', 'noopener');
+  copyText(combined).then(ok => toast(ok
+    ? '클로드 새 창으로 넘겼어요 (클립보드에도 복사됨)'
+    : '클로드 새 창으로 넘겼어요'));
+  beep(980, 0.05);
+}
+document.getElementById('runBtn').addEventListener('click', runWithClaude);
+
+/* ---------- 편집 모달 ---------- */
+const editor = document.getElementById('editor');
+const edName = document.getElementById('edName');
+const edTag = document.getElementById('edTag');
+const edRoom = document.getElementById('edRoom');
+const edDo = document.getElementById('edDo');
+const edPrompt = document.getElementById('edPrompt');
+const edL1 = document.getElementById('edL1');
+const edL2 = document.getElementById('edL2');
+const edU1 = document.getElementById('edU1');
+const edU2 = document.getElementById('edU2');
+const edTitle = document.getElementById('edTitle');
+const edSub = document.getElementById('edSub');
+const edDelete = document.getElementById('edDelete');
+let edTarget = null, edHair = HAIR_COLORS[0], edSuit = SUIT_COLORS[0];
+
+function paintSwatches(el, colors, current, pick) {
+  el.innerHTML = '';
+  colors.forEach(col => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sw';
+    b.style.background = col;
+    b.setAttribute('aria-label', col);
+    b.title = col;
+    b.setAttribute('aria-checked', String(col.toLowerCase() === String(current).toLowerCase()));
+    b.addEventListener('click', () => { pick(col); paintSwatches(el, colors, col, pick); });
+    el.appendChild(b);
+  });
+}
+
+function openEditor(id) {
+  edTarget = id || 'new';
+  const isNew = edTarget === 'new';
+  const c = isNew ? null : CMAP[edTarget];
+  if (!isNew && !c) return;
+  const p = isNew ? null : PMAP[edTarget];
+  edTitle.textContent = isNew ? '새 동료 추가' : '동료 수정';
+  edSub.textContent = isNew
+    ? '추가하면 선택한 방에 캐릭터가 생기고 자동 저장됩니다.'
+    : '고친 내용은 바로 저장되고, 새로고침해도 유지됩니다.';
+  edName.value = isNew ? '' : c.name;
+  edTag.value = isNew ? '' : c.tag;
+  edRoom.value = isNew ? (state.focus !== 'all' ? state.focus : 'A') : (p ? p.homeRoom : c.room);
+  edDo.value = isNew ? '' : (c.tasks[0] || '');
+  edPrompt.value = isNew ? '' : c.prompt;
+  edL1.value = !isNew && c.links[0] ? c.links[0].label : '';
+  edU1.value = !isNew && c.links[0] ? c.links[0].url : '';
+  edL2.value = !isNew && c.links[1] ? c.links[1].label : '';
+  edU2.value = !isNew && c.links[1] ? c.links[1].url : '';
+  edHair = isNew ? HAIR_COLORS[CHARS.length % HAIR_COLORS.length] : c.look.hair;
+  edSuit = isNew ? SUIT_COLORS[CHARS.length % SUIT_COLORS.length] : c.look.suit;
+  paintSwatches(document.getElementById('swHair'), HAIR_COLORS, edHair, v => { edHair = v; });
+  paintSwatches(document.getElementById('swSuit'), SUIT_COLORS, edSuit, v => { edSuit = v; });
+  edDelete.hidden = isNew || !c.custom;
+  editor.classList.add('open');
+  editor.setAttribute('aria-hidden', 'false');
+  setTimeout(() => { try { edName.focus(); } catch (e) { } }, 60);
+}
+function closeEditor() {
+  editor.classList.remove('open');
+  editor.setAttribute('aria-hidden', 'true');
+  edTarget = null;
+}
+function normUrl(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u;
+}
+
+function refreshStaff(selId) {
+  buildOverlay();
+  buildStaff();
+  document.getElementById('staffCount').textContent = CHARS.length;
+  syncUI();
+  if (selId && CMAP[selId]) select(selId);
+}
+
+function saveEditor() {
+  const isNew = edTarget === 'new';
+  const targetId = isNew ? null : edTarget;
+  if (!isNew && !CMAP[targetId]) { closeEditor(); return; }
+  const name = edName.value.trim() || '새 동료';
+  const tag = edTag.value.trim() || 'AI 동료';
+  const room = ROOMS[edRoom.value] ? edRoom.value : 'A';
+  const doText = edDo.value.trim();
+  const prompt = edPrompt.value.trim();
+  const links = [];
+  [[edL1, edU1], [edL2, edU2]].forEach(([l, u]) => {
+    const url = normUrl(u.value);
+    if (url && links.length < 2) links.push({ label: l.value.trim() || ('링크 ' + (links.length + 1)), url });
+  });
+
+  let id = targetId;
+  if (isNew) {
+    id = 'u' + Date.now().toString(36) + Math.floor(Math.random() * 900 + 100);
+    const idx = CHARS.length;
+    const slot = pickSlot(room);
+    const skin = SKIN_COLORS[idx % SKIN_COLORS.length];
+    const c = {
+      id, name, tag, room, x: slot.x, y: slot.y,
+      look: {
+        hair: edHair, style: HAIR_STYLES[idx % HAIR_STYLES.length],
+        skin: skin[0], skin2: skin[1], suit: edSuit,
+        shirt: '#f2e9d5', pants: '#3c3f4a', seed: idx + 1,
+        hold: idx % 3 === 0 ? 'book' : (idx % 3 === 1 ? 'tablet' : 'mug')
+      },
+      desc: doText ? doText.slice(0, 46) : tag + ' 업무를 맡았습니다.',
+      tasks: [doText || '첫 업무를 준비하는 중'],
+      rest: '휴게실에서 잠깐 쉬는 중',
+      prompt: prompt || DEFAULT_PROMPT,
+      links, custom: true
+    };
+    CHARS.push(c);
+    CMAP[id] = c;
+    const p = {
+      id, room, x: c.x, y: c.y, homeRoom: room, homeX: c.x, homeY: c.y,
+      mode: 'work', queue: [], moving: false, restSpot: null,
+      phase: Math.random() * 6, alpha: 1, portal: null
+    };
+    people.push(p);
+    PMAP[id] = p;
+  } else {
+    const c = CMAP[targetId], p = PMAP[targetId];
+    c.name = name;
+    c.tag = tag;
+    c.prompt = prompt || c.prompt;
+    c.links = links;
+    c.look.hair = edHair;
+    c.look.suit = edSuit;
+    if (doText) {
+      c.tasks = [doText];
+      if (c.custom || !c.desc) c.desc = doText.slice(0, 46);
+    }
+    if (p.homeRoom !== room) {
+      const slot = pickSlot(room, targetId);
+      c.room = room; c.x = slot.x; c.y = slot.y;
+      p.homeRoom = room; p.homeX = slot.x; p.homeY = slot.y;
+      p.room = room; p.x = slot.x; p.y = slot.y;
+      p.mode = 'work'; p.queue = []; p.moving = false; p.restSpot = null;
+    }
+  }
+  closeEditor();
+  refreshStaff(id);
+  saveStaff();
+  toast(isNew ? '동료를 추가했어요' : '저장했어요');
+  beep(860, 0.05);
+}
+
+function deleteChar(id) {
+  const c = CMAP[id];
+  if (!c || !c.custom) return;
+  const ci = CHARS.indexOf(c);
+  if (ci >= 0) CHARS.splice(ci, 1);
+  delete CMAP[id];
+  const pi = people.findIndex(p => p.id === id);
+  if (pi >= 0) people.splice(pi, 1);
+  delete PMAP[id];
+  delete cmdDraft[id];
+  if (state.selected === id) closeDrawer();
+  if (state.talker === id) state.talker = null;
+  closeEditor();
+  refreshStaff(null);
+  saveStaff();
+  toast('동료를 삭제했어요');
+}
+
+document.getElementById('addBtn').addEventListener('click', () => openEditor('new'));
+document.getElementById('editBtn').addEventListener('click', () => { if (state.selected) openEditor(state.selected); });
+document.getElementById('edClose').addEventListener('click', closeEditor);
+document.getElementById('edCancel').addEventListener('click', closeEditor);
+document.getElementById('edSave').addEventListener('click', saveEditor);
+edDelete.addEventListener('click', () => { if (edTarget && edTarget !== 'new') deleteChar(edTarget); });
+editor.addEventListener('click', e => { if (e.target === editor) closeEditor(); });
+
+/* 기본값 초기화 — 두 번 눌러야 실행 */
+const resetBtn = document.getElementById('resetBtn');
+let resetArm = 0, resetTimer = 0;
+resetBtn.addEventListener('click', () => {
+  if (Date.now() >= resetArm) {
+    resetArm = Date.now() + 6000;
+    resetBtn.textContent = '정말 초기화할까요?';
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { resetBtn.textContent = '기본값 초기화'; }, 6200);
+    return;
+  }
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { }
+  location.reload();
+});
+
+/* ---------- boot ---------- */
+buildOverlay();
+buildStaff();
+syncUI();
+fit();
+requestAnimationFrame(frame);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); });
+setInterval(() => { if (state.selected) updateStatusUI(); }, 4000);
+</script>
+</body>
+</html>
