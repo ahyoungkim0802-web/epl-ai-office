@@ -631,6 +631,8 @@ function loadState(st){
 }
 function persist(){
   cacheState();
+  try{if(typeof syncTrackChanges==='function'&&S)syncTrackChanges();}catch(e){console.error(e);}
+  try{UI_DIRTY=false;}catch(e){}
   cloudQueuePush();
 }
 // ===== 공유 저장소 — 몬스터월드 허브(단일 로그인 · 단일 DB) =====
@@ -673,16 +675,61 @@ const DIRTY_KEY='epl_dirty';
 function dirtySet(on){try{if(on)localStorage.setItem(DIRTY_KEY,String(Date.now()));else localStorage.removeItem(DIRTY_KEY);}catch(e){}}
 function dirtyGet(){try{return localStorage.getItem(DIRTY_KEY);}catch(e){return null;}}
 const MERGE_COLLECTIONS=['students','teachers','locations','books','tracks','sessions','alerts','events','approvals','manuals','assessments','chart_notes','monthly_reports','overrides','completion_tests','original_books','issues','stock','authority_rules','sessions_void','points_paid','prospects'];
+// ===== 이 기기에서 '바꾼 것'만 골라 합치기 (3-way) =====
+// 다른 기기의 변경을 받지 못한 채 저장해도, 이 기기에서 손대지 않은 항목은 서버(다른 기기) 것을 그대로 둔다.
+// → 오래 열어 둔 기기가 저장할 때 다른 기기의 교재 진도·교재 설정을 예전 값으로 되돌리던 문제 해결.
+const TOUCH_KEY='epl_sync_touch';
+let SYNC_BASE=null,LOCAL_CHANGED={},LOCAL_DELETED={},META_CHANGED=new Set(),META_DELETED=new Set(),RULES_CHANGED=false,LEVELS_CHANGED=false;
+function syncKeyOf(k,x){return (x&&x.id!=null)?String(x.id):(k==='stock'?((x&&x.book_id)+'|'+((x&&x.teacher_id)||'')):k==='authority_rules'?String(x&&x.code):JSON.stringify(x));}
+function syncHash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function syncBaseOf(st){const b={};for(const k of MERGE_COLLECTIONS){const m={};for(const x of (st[k]||[]))m[syncKeyOf(k,x)]=syncHash(JSON.stringify(x));b[k]=m;}
+  const mt=(st.meta||{});b.__meta={};for(const key of Object.keys(mt))b.__meta[key]=syncHash(JSON.stringify(mt[key]===undefined?null:mt[key]));
+  b.__rules=syncHash(JSON.stringify(st.rules||{}));b.__levels=syncHash(JSON.stringify(st.levels||{}));return b;}
+function syncClearTouch(){LOCAL_CHANGED={};LOCAL_DELETED={};META_CHANGED=new Set();META_DELETED=new Set();RULES_CHANGED=false;LEVELS_CHANGED=false;try{localStorage.removeItem(TOUCH_KEY);}catch(e){}}
+function syncSaveTouch(){try{const o={c:{},d:{},mk:[...META_CHANGED],md:[...META_DELETED],r:RULES_CHANGED,l:LEVELS_CHANGED};for(const k in LOCAL_CHANGED)o.c[k]=[...LOCAL_CHANGED[k]];for(const k in LOCAL_DELETED)o.d[k]=[...LOCAL_DELETED[k]];localStorage.setItem(TOUCH_KEY,JSON.stringify(o));}catch(e){}}
+function syncLoadTouch(){try{const raw=localStorage.getItem(TOUCH_KEY);if(!raw)return false;const o=JSON.parse(raw)||{};LOCAL_CHANGED={};LOCAL_DELETED={};for(const k in (o.c||{}))LOCAL_CHANGED[k]=new Set(o.c[k]);for(const k in (o.d||{}))LOCAL_DELETED[k]=new Set(o.d[k]);META_CHANGED=new Set(o.mk||[]);META_DELETED=new Set(o.md||[]);RULES_CHANGED=!!o.r;LEVELS_CHANGED=!!o.l;return true;}catch(e){return false;}}
+function syncSetBase(st){SYNC_BASE=syncBaseOf(st||S);syncClearTouch();}
+function syncTrackChanges(){
+  if(!S)return;if(!SYNC_BASE){SYNC_BASE=syncBaseOf(S);syncLoadTouch();return;}
+  const b=SYNC_BASE;const CH={},DL={};
+  for(const k of MERGE_COLLECTIONS){CH[k]=new Set();DL[k]=new Set();const base=b[k]||{};const seen=new Set();
+    for(const x of (S[k]||[])){const key=syncKeyOf(k,x);seen.add(key);const h=syncHash(JSON.stringify(x));if(base[key]===undefined||base[key]!==h)CH[k].add(key);}
+    for(const key in base)if(!seen.has(key))DL[k].add(key);}
+  const mb=b.__meta||{};const mt=(S.meta||{});const MCH=new Set(),MDL=new Set();
+  for(const key of Object.keys(mt)){const h=syncHash(JSON.stringify(mt[key]===undefined?null:mt[key]));if(mb[key]===undefined||mb[key]!==h)MCH.add(key);}
+  for(const key in mb)if(!(key in mt))MDL.add(key);
+  // 이미 표시해 둔 이 기기의 변경은 합친다 (합치기 직후 기준이 어긋나도 우리 변경을 잃지 않도록)
+  for(const k of MERGE_COLLECTIONS){for(const key of (LOCAL_CHANGED[k]||[]))if(!DL[k].has(key))CH[k].add(key);for(const key of (LOCAL_DELETED[k]||[]))DL[k].add(key);}
+  LOCAL_CHANGED=CH;LOCAL_DELETED=DL;
+  for(const key of META_CHANGED)MCH.add(key);for(const key of META_DELETED)MDL.add(key);META_CHANGED=MCH;META_DELETED=MDL;
+  RULES_CHANGED=RULES_CHANGED||syncHash(JSON.stringify(S.rules||{}))!==b.__rules;
+  LEVELS_CHANGED=LEVELS_CHANGED||syncHash(JSON.stringify(S.levels||{}))!==b.__levels;
+  syncSaveTouch();
+}
+// 합치기 재시도처럼 '이 기기 상태를 통째로 우선'해야 하는 예외 상황에서만 사용
+function syncMarkAllChanged(){
+  for(const k of MERGE_COLLECTIONS){LOCAL_CHANGED[k]=new Set();LOCAL_DELETED[k]=new Set();for(const x of (S[k]||[]))LOCAL_CHANGED[k].add(syncKeyOf(k,x));}
+  META_CHANGED=new Set(Object.keys(S.meta||{}));META_DELETED=new Set();RULES_CHANGED=true;LEVELS_CHANGED=true;syncSaveTouch();
+}
 function mergeStates(remote,local){
-  // 이 기기에 올리지 못한 변경이 있을 때: id 기준 합집합, 같은 id는 이 기기 것 우선
   const out=Object.assign({},remote);
   const voided=new Set([...(remote.sessions_void||[]),...(local.sessions_void||[])].map(x=>x.id));
   for(const k of MERGE_COLLECTIONS){const R=Array.isArray(remote[k])?remote[k]:[],L=Array.isArray(local[k])?local[k]:[];
     const keyOf=x=>x.id||(k==='stock'?x.book_id+'|'+(x.teacher_id||''):k==='authority_rules'?x.code:JSON.stringify(x));
-    const m=new Map();for(const x of R)m.set(keyOf(x),x);for(const x of L)m.set(keyOf(x),x);out[k]=[...m.values()];
+    const m=new Map();for(const x of R)m.set(keyOf(x),x);
+    const ch=(LOCAL_CHANGED[k]&&LOCAL_CHANGED[k].size)?LOCAL_CHANGED[k]:syncEmptySet;const dl=(LOCAL_DELETED[k]&&LOCAL_DELETED[k].size)?LOCAL_DELETED[k]:syncEmptySet;
+    for(const x of L){const key=keyOf(x);if(ch.has(key))m.set(key,x);}
+    for(const key of dl)m.delete(key);
+    out[k]=[...m.values()];
     if(k==='sessions')out[k]=out[k].filter(x=>!voided.has(x.id));}
-  out.meta=Object.assign({},local.meta||{},remote.meta||{});out.rules=remote.rules||local.rules;out.levels=remote.levels||local.levels;
+  const rm=Object.assign({},remote.meta||{});const lm=local.meta||{};
+  for(const key of META_CHANGED){if(lm[key]!==undefined)rm[key]=lm[key];else delete rm[key];}
+  for(const key of META_DELETED)delete rm[key];
+  out.meta=rm;
+  out.rules=(RULES_CHANGED&&local.rules)?local.rules:(remote.rules||local.rules);
+  out.levels=(LEVELS_CHANGED&&local.levels)?local.levels:(remote.levels||local.levels);
   return out;}
+const syncEmptySet=new Set();
 // 공유 저장소의 데이터가 이 빌드보다 새 형식이면(다른 기기가 새 버전을 먼저 열었음) 덮어쓰지 않고 새로고침을 안내한다
 function cloudNewerThanMe(cur){const v=cur&&cur.data?num(cur.data.version,0):0;if(v<=STATE_VERSION)return false;if(!CLOUD_STALE){CLOUD_STALE=true;cloudSetStatus('새 버전이 배포됨 · 새로고침하세요','b-warn');if(!(CLOUD_DIRTY||dirtyGet())){try{if(!sessionStorage.getItem('epl_reloaded')){sessionStorage.setItem('epl_reloaded','1');setTimeout(()=>location.reload(),1200);}}catch(e){}}else toast('새 버전이 배포되었습니다. 이 화면의 입력을 마친 뒤 새로고침하세요.');}return true;}
 function cloudErrToast(msg){const now=Date.now();if(cloudErrToast._t&&now-cloudErrToast._t<600000)return;cloudErrToast._t=now;toast(msg);}
@@ -692,18 +739,19 @@ function cloudSnapshotDue(){const m=snapMeta();const day=todayISO();return !(m.d
 function cloudSnapshotMark(){snapMetaSave({day:todayISO(),at:Date.now()});}
 async function cloudPull(){if(!cloudAuthed())throw new Error('로그인 필요');const j=await cloudRpc('os_pull',{});if(!j)return null;return {data:j.data,version:num(j.version,0),updated_at:j.updated_at,updated_by:j.updated_by};}
 async function cloudPush(force){if(!cloudAuthed()||CLOUD_STALE)return false;if(CLOUD_BUSY){CLOUD_PENDING=true;return false;}CLOUD_BUSY=true;
-  const snap=cloudSnapshotDue();
+  try{syncTrackChanges();}catch(e){}
+  const snap=cloudSnapshotDue();const baseShot=syncBaseOf(S);
   try{
     const res=await cloudRpc('os_push',{p_data:S,p_version:CLOUD_VER,p_snapshot:!!snap});
     if(!cloudAuthed())return false;
-    if(res&&res.ok){CLOUD_VER=num(res.version,CLOUD_VER+1);CLOUD_DIRTY=false;dirtySet(false);CLOUD_LAST=new Date().toTimeString().slice(0,5);cloudSetStatus('동기화됨 · v'+CLOUD_VER+' '+CLOUD_LAST,'b-good');if(snap)cloudSnapshotMark();return true;}
+    if(res&&res.ok){CLOUD_VER=num(res.version,CLOUD_VER+1);CLOUD_DIRTY=false;dirtySet(false);CLOUD_LAST=new Date().toTimeString().slice(0,5);cloudSetStatus('동기화됨 · v'+CLOUD_VER+' '+CLOUD_LAST,'b-good');if(snap)cloudSnapshotMark();SYNC_BASE=baseShot;syncClearTouch();try{syncTrackChanges();}catch(e){}CLOUD_DEFERRED=false;return true;}
     // 버전 충돌 — 다른 기기가 먼저 저장함
     const cur=await cloudPull();
     if(cloudNewerThanMe(cur)){CLOUD_DIRTY=true;dirtySet(true);return false;}
     if(!cur){cloudSetStatus('저장 대기 · 잠시 후 재시도','b-warn');CLOUD_DIRTY=true;setTimeout(()=>cloudPush(false),3000);return false;}
-    if(force){const r2=await cloudRpc('os_push',{p_data:S,p_version:num(cur.version,0),p_snapshot:!!snap});if(r2&&r2.ok){CLOUD_VER=num(r2.version,CLOUD_VER+1);CLOUD_DIRTY=false;dirtySet(false);cloudSetStatus('저장됨 · v'+CLOUD_VER,'b-good');if(snap)cloudSnapshotMark();return true;}throw new Error('덮어쓰기 실패');}
+    if(force){const r2=await cloudRpc('os_push',{p_data:S,p_version:num(cur.version,0),p_snapshot:!!snap});if(r2&&r2.ok){CLOUD_VER=num(r2.version,CLOUD_VER+1);CLOUD_DIRTY=false;dirtySet(false);cloudSetStatus('저장됨 · v'+CLOUD_VER,'b-good');if(snap)cloudSnapshotMark();syncSetBase(S);CLOUD_DEFERRED=false;return true;}throw new Error('덮어쓰기 실패');}
     // 다른 기기가 먼저 저장함 → 합쳐서 다시 올림
-    const o=migrate(cur.data);if(o){S=mergeStates(o,S);cacheState();CLOUD_VER=num(cur.version,0);const r3=await cloudRpc('os_push',{p_data:S,p_version:CLOUD_VER,p_snapshot:!!snap});if(r3&&r3.ok){CLOUD_VER=num(r3.version,CLOUD_VER+1);CLOUD_DIRTY=false;dirtySet(false);cloudSetStatus('합쳐서 저장됨 · v'+CLOUD_VER,'b-good');if(snap)cloudSnapshotMark();render();return true;}}
+    const o=migrate(cur.data);if(o){S=mergeStates(o,S);cacheState();CLOUD_VER=num(cur.version,0);const r3=await cloudRpc('os_push',{p_data:S,p_version:CLOUD_VER,p_snapshot:!!snap});if(r3&&r3.ok){CLOUD_VER=num(r3.version,CLOUD_VER+1);CLOUD_DIRTY=false;dirtySet(false);cloudSetStatus('합쳐서 저장됨 · v'+CLOUD_VER,'b-good');if(snap)cloudSnapshotMark();syncSetBase(S);CLOUD_DEFERRED=false;try{if(uiBusyEditing()){CLOUD_DEFERRED=true;}else render();}catch(e){}return true;}SYNC_BASE=syncBaseOf(S);syncMarkAllChanged();}
     cloudSetStatus('저장 대기 · 잠시 후 재시도','b-warn');CLOUD_DIRTY=true;setTimeout(()=>cloudPush(false),3000);return false;}
   catch(e){console.error(e);if(!cloudAuthed())return false;const why=e&&e.message?e.message:'';cloudSetStatus('⚠ 서버 저장 안 됨'+(why?' ('+why+')':'')+' · 이 기기에만 저장 (재시도 중)','b-bad');CLOUD_DIRTY=true;dirtySet(true);cloudErrToast(why?'서버가 저장을 거부했습니다: '+why+' — 이 문구를 원장님께 알려주세요. 이 기기에는 저장되어 있습니다.':'서버에 저장하지 못했습니다. 인터넷을 확인하세요. 연결되면 자동으로 올립니다.');clearTimeout(CLOUD_TIMER);CLOUD_TIMER=setTimeout(()=>cloudPush(false),15000);return false;}
   finally{CLOUD_BUSY=false;if(CLOUD_PENDING){CLOUD_PENDING=false;CLOUD_DIRTY=true;dirtySet(true);clearTimeout(CLOUD_TIMER);CLOUD_TIMER=setTimeout(()=>cloudPush(false),500);}}}
@@ -716,12 +764,32 @@ async function cloudBoot(){if(!cloudAuthed())return;cloudSetStatus('연결 중�
   try{const cur=await cloudPull();const unsynced=!!dirtyGet();
     if(cloudNewerThanMe(cur))return;
     if(cur&&cur.data){const o=migrate(cur.data);if(o){for(const k of ['issues','stock'])if(!Array.isArray(o[k]))o[k]=[];
-      if(unsynced){S=mergeStates(o,S);CLOUD_VER=cur.version||1;cacheState();cloudSetStatus('올리지 못한 기록 합치는 중…','b-warn');fillMissingNotices();applyTheme();render();await cloudPush(false);}
-      else{S=o;cacheState();CLOUD_VER=cur.version||1;cloudSetStatus('동기화됨 · v'+CLOUD_VER,'b-good');fillMissingNotices();applyTheme();render();}}}
+      if(unsynced){try{if(!syncLoadTouch()){SYNC_BASE=syncBaseOf(S);syncMarkAllChanged();}}catch(e){}S=mergeStates(o,S);try{SYNC_BASE=syncBaseOf(S);}catch(e){}CLOUD_VER=cur.version||1;cacheState();cloudSetStatus('올리지 못한 기록 합치는 중…','b-warn');fillMissingNotices();applyTheme();try{if(!uiBusyEditing())render();}catch(e){}await cloudPush(false);}
+      else{S=o;cacheState();CLOUD_VER=cur.version||1;try{syncSetBase(S);}catch(e){}cloudSetStatus('동기화됨 · v'+CLOUD_VER,'b-good');fillMissingNotices();applyTheme();try{if(!uiBusyEditing())render();}catch(e){}}}}
     else{await cloudPush(false);}
     cloudStartPolling();}
   catch(e){console.error(e);if(!cloudAuthed())return;cloudSetStatus('⚠ 서버 연결 안 됨 · 이 기기에만 저장 (재시도 중)','b-bad');setTimeout(cloudBoot,20000);}}
-async function cloudPoll(){if(!cloudAuthed()||CLOUD_BUSY||CLOUD_STALE)return;if(CLOUD_DIRTY||dirtyGet()){cloudPush(false);return;}try{const v=await cloudRpc('os_version',{});const ver=num(typeof v==='object'&&v?v.version:v,0);if(ver>CLOUD_VER){const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT');const rn=route().name;if(typing||rn==='session'){cloudSetStatus('다른 기기 변경 v'+ver+' · 저장 후 새로고침','b-warn');return;}const cur=await cloudPull();if(cloudNewerThanMe(cur))return;if(cur&&cur.data){const o=migrate(cur.data);if(o){S=o;cacheState();CLOUD_VER=cur.version;cloudSetStatus('동기화됨 · v'+CLOUD_VER+' ('+(cur.updated_by||'')+')','b-good');render();}}}}catch(e){}}
+// 지금 화면에서 무언가를 입력·수정하는 중인가? → 그동안은 다른 기기 변경으로 화면을 덮어쓰지 않는다(입력창이 닫히거나 입력값이 날아가던 문제).
+let UI_DIRTY=false,CLOUD_DEFERRED=false;
+function uiBusyEditing(){
+  try{
+    if(document.querySelector('#modal.on'))return true;
+    const ae=document.activeElement;
+    if(ae){const tag=ae.tagName;if(tag==='TEXTAREA'||tag==='SELECT')return true;if(tag==='INPUT'&&!/^(checkbox|radio|file|button|submit|hidden)$/.test(ae.type||''))return true;}
+    if(typeof route==='function'){const rn=route().name;if(rn==='session')return true;}
+    for(const ta of document.querySelectorAll('#app textarea[id^="nt_cm_"]')){const x=byId(S.sessions,ta.id.slice(6));if(x&&String(ta.value).trim()!==String(x.daily_comment||'').trim())return true;}
+    for(const inp of document.querySelectorAll('#app input[id^="nt_hw_"]')){const x=byId(S.sessions,inp.id.slice(6));if(x&&String(inp.value).trim()!==String(x.homework_notice||'').trim())return true;}
+    if(UI_DIRTY)return true;
+    return false;
+  }catch(e){return false;}
+}
+async function cloudPoll(){if(!cloudAuthed()||CLOUD_BUSY||CLOUD_STALE)return;if(CLOUD_DIRTY||dirtyGet()){cloudPush(false);return;}try{const v=await cloudRpc('os_version',{});const ver=num(typeof v==='object'&&v?v.version:v,0);if(ver>CLOUD_VER){
+  if(uiBusyEditing()){CLOUD_DEFERRED=true;cloudSetStatus('다른 기기 변경 v'+ver+' · 저장 후 반영','b-warn');return;}
+  const cur=await cloudPull();if(cloudNewerThanMe(cur))return;
+  if(cur&&cur.data){const o=migrate(cur.data);if(o){
+    if(uiBusyEditing()){CLOUD_DEFERRED=true;cloudSetStatus('다른 기기 변경 v'+ver+' · 저장 후 반영','b-warn');return;}
+    S=o;cacheState();CLOUD_VER=cur.version;try{syncSetBase(S);}catch(e){}CLOUD_DEFERRED=false;cloudSetStatus('동기화됨 · v'+CLOUD_VER+' ('+(cur.updated_by||'')+')','b-good');render();}}}
+  }catch(e){}}
 function resetToSeed(){const an=academyName();S=seed();if(an&&an!==ACADEMY_FALLBACK)S.meta.academy_name=an;if(mwAuth()){const t=syncTeacherFromAuth(mwAuth());if(t){try{localStorage.setItem('epl_user',t.id);localStorage.setItem('epl_role',t.role==='DIRECTOR'?'DIRECTOR':'TEACHER');}catch(e){}}}persist();}
 // ----- 몬스터월드 계정 ↔ OS 선생님 연결 (허브 로그인 1번) -----
 function syncTeacherFromAuth(a){if(!a)return null;let t=null;
@@ -953,57 +1021,127 @@ function overrideNext(t,unitId,reason,teacherId,date){
 }
 
 // --- session save = LOG → STATE → NEXT → EXCEPTION in one transaction ---
+// 선생님이 직접 고친 알림장 문장을 지키면서, 바뀐 항목(원서·단어·교재진도·숙제 확인 등)만 새 내용으로 갈아 끼운다
+function commentLabelOf(line){const s=String(line||'').trim();if(!s)return '';const m=/^([^:：]{1,24}[:：])/.exec(s);if(m)return m[1].replace(/\s+/g,'');return s.replace(/\s+/g,' ').slice(0,60);}
+function mergeComment(oldText,newGen){
+  if(!oldText)return newGen;
+  const oldLines=String(oldText).split('\n'),genLines=String(newGen==null?'':newGen).split('\n');
+  const used=new Array(oldLines.length).fill(false),gmatch=new Array(genLines.length).fill(-1);
+  const find=g=>{const gt=g.trim();if(!gt)return -1;
+    for(let i=0;i<oldLines.length;i++){if(!used[i]&&oldLines[i].trim()===gt)return i;}
+    const lb=commentLabelOf(g);if(!lb)return -1;
+    for(let i=0;i<oldLines.length;i++){if(!used[i]&&oldLines[i].trim()&&commentLabelOf(oldLines[i])===lb)return i;}
+    return -1;};
+  for(let gi=0;gi<genLines.length;gi++){if(!genLines[gi].trim())continue;const i=find(genLines[gi]);if(i>=0){used[i]=true;gmatch[gi]=i;oldLines[i]=genLines[gi];}}
+  const after={},before={},head=[],tail=[];
+  for(let gi=0;gi<genLines.length;gi++){const g=genLines[gi];if(!g.trim()||gmatch[gi]>=0)continue;
+    if(g.trim().startsWith('※')){head.push(g);continue;}
+    let prev=-1,next=-1;for(let k=gi-1;k>=0;k--)if(gmatch[k]>=0){prev=gmatch[k];break;}
+    for(let k=gi+1;k<genLines.length;k++)if(gmatch[k]>=0){next=gmatch[k];break;}
+    if(prev>=0)(after[prev]=after[prev]||[]).push(g);else if(next>=0)(before[next]=before[next]||[]).push(g);else tail.push(g);}
+  const out=[];for(const l of head)out.push(l);
+  const skip=new Set();
+  for(let i=0;i<oldLines.length;i++){if(before[i])for(const l of before[i])out.push(l);if(skip.has(i))continue;out.push(oldLines[i]);
+    if(after[i]){let j=i+1;while(j<oldLines.length&&!oldLines[j].trim()){out.push(oldLines[j]);skip.add(j);j++;}for(const l of after[i])out.push(l);}}
+  if(tail.length){let cut=out.length;while(cut>0&&!out[cut-1].trim())cut--;if(cut>1&&cut===out.length)out.splice(cut-1,0,...tail);else out.push(...tail);}
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+// 세션을 '이어서 입력(수정)'할 때: 그 세션이 올려 둔 교재 진도를 기록 전 상태로 되돌린다. 되돌린 교재 id 집합을 돌려준다.
+// (이후 세션이 이미 그 교재를 더 진행시켰으면 되돌리지 않고 그 교재는 '기록만 갱신' 대상에서 뺀다)
+function revertSessionForEdit(sess){
+  const rolled=new Set();const date=sess.session_date;const R=S.rules;
+  for(let i=sess.activities.length-1;i>=0;i--){const a=sess.activities[i];if(!a.track_id||!a.unit_id)continue;const t=byId(S.tracks,a.track_id);if(!t)continue;const b=bookOf(t);if(!b)continue;
+    const advancing=a.activity_type==='VOCAB_TEST'?(a.result==='PASS'||(a.result==='CHECK'&&R.VOCAB_CHECK_MODE.mode!=='REPEAT')):(a.status==='COMPLETED');
+    if(advancing){
+      if(t.current_unit_id===a.unit_id){
+        const wasActive=t.active;
+        const prev=prevUnitOf(b,a.unit_id);t.current_unit_id=prev?prev.id:null;t.next_unit_id=a.unit_id;t.repeat_count=0;
+        if(t.status==='TEST_REQUIRED'||t.status==='PATH_END'){t.status='IN_PROGRESS';S.completion_tests=S.completion_tests.filter(x=>!(x.track_id===t.id&&(x.status==='READY_FOR_TEST'||x.status==='TEST_SCHEDULED')&&x.created_at===date));for(const al of S.alerts)if(al.track_id===t.id&&al.rule_code==='PATH_END'&&al.status!=='RESOLVED'){al.status='RESOLVED';al.resolved_at=todayISO();}}
+        let ok=true;
+        if(!wasActive&&t.status==='COMPLETED'&&t.ended_at===date){const nt=S.tracks.find(x=>x.student_id===t.student_id&&x.category===t.category&&x.active&&x.started_at===date&&x.id!==t.id);const used=nt&&S.sessions.some(y=>y.id!==sess.id&&y.activities.some(z=>z.track_id===nt.id));
+          if(nt&&!used){S.tracks=S.tracks.filter(x=>x.id!==nt.id);const st=studentOf(t.student_id);if(st&&st.default_track_id===nt.id)st.default_track_id=t.id;t.active=true;t.ended_at=null;t.status='IN_PROGRESS';}
+          else ok=false;}
+        if(ok)rolled.add(t.id);
+      }
+    }else{if(t.repeat_count>0)t.repeat_count-=1;rolled.add(t.id);}
+  }
+  return rolled;
+}
+// --- session save = LOG → STATE → NEXT → EXCEPTION in one transaction ---
+// d._replaceId 가 있으면 새 기록을 만들지 않고 그 세션을 제자리에서 고친다(책·단어테스트 나중에 입력 등).
 function saveSession(d){
   const R=S.rules;
-  const sess={id:uid('se'),student_id:d.student_id,teacher_id:d.teacher_id,location_id:d.location_id,session_date:d.session_date,original_book_id:d.original_book_id||null,original_book_title:d.original_book_title||'',quiz_score:d.quiz_score,quiz_total:d.quiz_total,teacher_note:d.teacher_note||'',attitude:d.attitude==null?null:num(d.attitude),recording_url:d.recording_url||'',homework_notice:'',daily_comment:'',sent:false,activities:[]};
+  const _repId=d&&d._replaceId;const old=_repId?byId(S.sessions,_repId):null;
+  let oldSnap=null,rolledBack=null;
+  if(old){oldSnap=JSON.parse(JSON.stringify(old));rolledBack=revertSessionForEdit(old);}
+  const sess={id:old?old.id:uid('se'),student_id:d.student_id,teacher_id:d.teacher_id,location_id:d.location_id,session_date:d.session_date,original_book_id:d.original_book_id||null,original_book_title:d.original_book_title||'',quiz_score:d.quiz_score,quiz_total:d.quiz_total,teacher_note:d.teacher_note||'',attitude:d.attitude==null?null:num(d.attitude),recording_url:d.recording_url||'',homework_notice:'',daily_comment:'',sent:old?!!old.sent:false,activities:[]};
+  if(old){if(old.corrected)sess.corrected=true;if(old.classnote_note)sess.classnote_note=old.classnote_note;if(old.comment_edited)sess.comment_edited=true;if(old.sent_via)sess.sent_via=old.sent_via;if(old.sent_at)sess.sent_at=old.sent_at;}
   const ipDone=[];
+  const setWriting=(act,a,t)=>{if(t.category==='WRITING'&&a.activity_type==='INDIVIDUAL_PROGRESS'){if(a.rubric&&Object.values(a.rubric).some(v=>v!=null))act.rubric={acc:a.rubric.acc==null?null:num(a.rubric.acc),idea:a.rubric.idea==null?null:num(a.rubric.idea),expr:a.rubric.expr==null?null:num(a.rubric.expr)};if(a.evidence&&(a.evidence.sentences||a.evidence.errors||(a.evidence.ideas&&a.evidence.ideas.length)||a.evidence.own))act.evidence=a.evidence;if(a.work)act.work=String(a.work).trim();}};
+  const vRes=pc=>pc==null?'NA':pc>=num(R.VOCAB_THRESHOLD.vocab_pass,90)?'PASS':pc>=num(R.VOCAB_THRESHOLD.vocab_check,80)?'CHECK':'RETEST';
   for(const a of d.activities){
     if(a.activity_type==='HOMEWORK_CHECK'&&!a.track_id&&a.custom_name){sess.activities.push({activity_type:'HOMEWORK_CHECK',track_id:null,book_id:null,unit_id:null,custom_name:String(a.custom_name).trim(),status:a.status||'COMPLETED',score:null,total:null,pct:null,result:'NA',lesson_note:''});continue;}
-    const t=byId(S.tracks,a.track_id);if(!t||!t.active)continue;
+    const t=byId(S.tracks,a.track_id);if(!t||(!t.active&&!old))continue;
     const b=bookOf(t);
+    const keepOnly=!!old&&!rolledBack.has(t.id);   // 이 교재는 이후 세션이 이미 더 진행시킴 → 기록만 갱신하고 진도는 건드리지 않는다
     if(a.status==='REVIEW'||(a.activity_type==='HOMEWORK_CHECK'&&(t.category==='VOCAB'||t.delivery_mode!=='HOME'))){
       const act={activity_type:a.activity_type,track_id:t.id,book_id:t.book_id,unit_id:a.unit_id||t.next_unit_id||t.current_unit_id||null,status:a.status||'COMPLETED',score:null,total:null,pct:null,result:'NA',lesson_note:a.lesson_note||''};
-      if(t.category==='WRITING'&&a.activity_type==='INDIVIDUAL_PROGRESS'){if(a.rubric&&Object.values(a.rubric).some(v=>v!=null))act.rubric={acc:a.rubric.acc==null?null:num(a.rubric.acc),idea:a.rubric.idea==null?null:num(a.rubric.idea),expr:a.rubric.expr==null?null:num(a.rubric.expr)};if(a.evidence&&(a.evidence.sentences||a.evidence.errors||(a.evidence.ideas&&a.evidence.ideas.length)||a.evidence.own))act.evidence=a.evidence;if(a.work)act.work=String(a.work).trim();}
-      if(a.activity_type==='HOMEWORK_CHECK'){if(act.status==='NOT_DONE')t.hw_miss_streak=(t.hw_miss_streak||0)+1;else if(act.status==='COMPLETED')t.hw_miss_streak=0;}
+      setWriting(act,a,t);
+      if(a.activity_type==='HOMEWORK_CHECK'&&!keepOnly){if(act.status==='NOT_DONE')t.hw_miss_streak=(t.hw_miss_streak||0)+1;else if(act.status==='COMPLETED')t.hw_miss_streak=0;}
       if(a.activity_type==='INDIVIDUAL_PROGRESS')ipDone.push({book:b,unit_id:act.unit_id,track:t,status:act.status});
       sess.activities.push(act);continue;
     }
     const unitId=a.unit_id||t.next_unit_id;if(!unitId)continue;
-    if(a.activity_type==='VOCAB_TEST'&&a.kind==='REVIEW'){const sc=(a.score===''||a.score==null)?null:num(a.score),tt=(a.total===''||a.total==null)?null:num(a.total);const pc=pct1(sc,tt);const res=pc==null?'NA':pc>=num(R.VOCAB_THRESHOLD.vocab_pass,90)?'PASS':pc>=num(R.VOCAB_THRESHOLD.vocab_check,80)?'CHECK':'RETEST';
+    if(a.activity_type==='VOCAB_TEST'&&a.kind==='REVIEW'){const sc=(a.score===''||a.score==null)?null:num(a.score),tt=(a.total===''||a.total==null)?null:num(a.total);const pc=pct1(sc,tt);const res=vRes(pc);
       sess.activities.push({activity_type:'VOCAB_TEST',kind:'REVIEW',range:(a.range||'').trim(),track_id:t.id,book_id:t.book_id,unit_id:t.current_unit_id||t.next_unit_id,status:'COMPLETED',score:sc,total:tt,pct:pc,result:res,lesson_note:''});continue;}
-    if(a.activity_type==='VOCAB_TEST'&&unitId!==t.next_unit_id){const us=unitsOf(b);const si=us.findIndex(u=>u.id===unitId),ni=us.findIndex(u=>u.id===t.next_unit_id);
-      if(si>=0&&si<ni){const sc=(a.score===''||a.score==null)?null:num(a.score),tt=(a.total===''||a.total==null)?null:num(a.total);const pc=pct1(sc,tt);const res=pc==null?'NA':pc>=num(R.VOCAB_THRESHOLD.vocab_pass,90)?'PASS':pc>=num(R.VOCAB_THRESHOLD.vocab_check,80)?'CHECK':'RETEST';
-        sess.activities.push({activity_type:'VOCAB_TEST',track_id:t.id,book_id:t.book_id,unit_id:unitId,status:'COMPLETED',score:sc,total:tt,pct:pc,result:res,lesson_note:'이전 Unit 재시험'});continue;}}
+    const unit=unitById(b,unitId);if(!unit)continue;
+    if(a.activity_type==='VOCAB_TEST'){
+      const sc=(a.score===''||a.score==null)?null:num(a.score),tt=(a.total===''||a.total==null)?null:num(a.total);const pc=pct1(sc,tt);const res=vRes(pc);
+      // 이 교재가 이후 세션으로 이미 더 진행됐어도, 지금 차례인 Unit(t.next_unit_id)에 나중에 넣는 단어 시험은 정상 반영한다
+      if(keepOnly&&unitId!==t.next_unit_id){const oldVt=old?(oldSnap.activities||[]).find(x=>x.activity_type==='VOCAB_TEST'&&x.track_id===t.id):null;
+        sess.activities.push({activity_type:'VOCAB_TEST',track_id:t.id,book_id:t.book_id,unit_id:unitId,status:'COMPLETED',score:sc,total:tt,pct:pc,result:res,lesson_note:(oldVt&&oldVt.lesson_note)||''});continue;}
+      if(unitId!==t.next_unit_id){const us=unitsOf(b);const si=us.findIndex(u=>u.id===unitId),ni=us.findIndex(u=>u.id===t.next_unit_id);
+        if(si>=0&&si<ni){sess.activities.push({activity_type:'VOCAB_TEST',track_id:t.id,book_id:t.book_id,unit_id:unitId,status:'COMPLETED',score:sc,total:tt,pct:pc,result:res,lesson_note:'이전 Unit 재시험'});continue;}
+        S.overrides.push({id:uid('ov'),student_id:t.student_id,track_id:t.id,session_id:sess.id,system_next_unit_id:t.next_unit_id,override_unit_id:unitId,reason:a.override_reason||'',teacher_id:d.teacher_id,created_at:d.session_date});t.next_unit_id=unitId;t.repeat_count=0;}
+      const act={activity_type:'VOCAB_TEST',track_id:t.id,book_id:t.book_id,unit_id:unitId,status:'COMPLETED',score:sc,total:tt,pct:pc,result:res,lesson_note:''};
+      if(act.result==='PASS'||(act.result==='CHECK'&&R.VOCAB_CHECK_MODE.mode!=='REPEAT'))advanceUnit(t,unit,d.session_date);
+      else if(act.result!=='NA')t.repeat_count+=1;
+      if(act.result==='RETEST')t.vocab_retest_streak=(t.vocab_retest_streak||0)+1;else if(act.result!=='NA')t.vocab_retest_streak=0;
+      sess.activities.push(act);continue;
+    }
+    const act={activity_type:a.activity_type,track_id:t.id,book_id:t.book_id,unit_id:unitId,status:a.status||'COMPLETED',score:null,total:null,pct:null,result:'NA',lesson_note:a.lesson_note||''};
+    setWriting(act,a,t);
+    if(a.activity_type==='INDIVIDUAL_PROGRESS')ipDone.push({book:b,unit_id:unitId,track:t,status:act.status});
+    if(keepOnly){sess.activities.push(act);continue;}
     if(unitId!==t.next_unit_id){
       S.overrides.push({id:uid('ov'),student_id:t.student_id,track_id:t.id,session_id:sess.id,system_next_unit_id:t.next_unit_id,override_unit_id:unitId,reason:a.override_reason||'',teacher_id:d.teacher_id,created_at:d.session_date});
       t.next_unit_id=unitId;t.repeat_count=0;
     }
-    const unit=unitById(b,unitId);if(!unit)continue;
-    const act={activity_type:a.activity_type,track_id:t.id,book_id:t.book_id,unit_id:unitId,status:a.status||'COMPLETED',score:null,total:null,pct:null,result:'NA',lesson_note:a.lesson_note||''};
-    if(t.category==='WRITING'&&a.activity_type==='INDIVIDUAL_PROGRESS'){if(a.rubric&&Object.values(a.rubric).some(v=>v!=null))act.rubric={acc:a.rubric.acc==null?null:num(a.rubric.acc),idea:a.rubric.idea==null?null:num(a.rubric.idea),expr:a.rubric.expr==null?null:num(a.rubric.expr)};if(a.evidence&&(a.evidence.sentences||a.evidence.errors||(a.evidence.ideas&&a.evidence.ideas.length)||a.evidence.own))act.evidence=a.evidence;if(a.work)act.work=String(a.work).trim();}
-    if(a.activity_type==='INDIVIDUAL_PROGRESS')ipDone.push({book:b,unit_id:unitId,track:t,status:act.status});
-    if(a.activity_type==='VOCAB_TEST'){
-      act.score=(a.score===''||a.score==null)?null:num(a.score);act.total=(a.total===''||a.total==null)?null:num(a.total);act.pct=pct1(act.score,act.total);act.status='COMPLETED';
-      if(act.pct==null)act.result='NA';
-      else if(act.pct>=num(R.VOCAB_THRESHOLD.vocab_pass,90))act.result='PASS';
-      else if(act.pct>=num(R.VOCAB_THRESHOLD.vocab_check,80))act.result='CHECK';
-      else act.result='RETEST';
-      if(act.result==='PASS'||(act.result==='CHECK'&&R.VOCAB_CHECK_MODE.mode!=='REPEAT'))advanceUnit(t,unit,d.session_date);
-      else if(act.result!=='NA')t.repeat_count+=1;
-      if(act.result==='RETEST')t.vocab_retest_streak=(t.vocab_retest_streak||0)+1;else if(act.result!=='NA')t.vocab_retest_streak=0;
+    if(act.status==='COMPLETED'){
+      advanceUnit(t,unit,d.session_date);
+      if(a.activity_type==='HOMEWORK_CHECK')t.hw_miss_streak=0;
+      if(a.activity_type==='WRITING')t.writing_miss_streak=0;
     }else{
-      if(act.status==='COMPLETED'){
-        advanceUnit(t,unit,d.session_date);
-        if(a.activity_type==='HOMEWORK_CHECK')t.hw_miss_streak=0;
-        if(a.activity_type==='WRITING')t.writing_miss_streak=0;
-      }else{
-        t.repeat_count+=1;
-        if(a.activity_type==='HOMEWORK_CHECK'&&act.status==='NOT_DONE')t.hw_miss_streak=(t.hw_miss_streak||0)+1;
-        if(a.activity_type==='HOMEWORK_CHECK'&&act.status==='REPEAT')t.hw_miss_streak=0;
-        if(a.activity_type==='WRITING'&&act.status==='NOT_DONE')t.writing_miss_streak=(t.writing_miss_streak||0)+1;
-      }
+      t.repeat_count+=1;
+      if(a.activity_type==='HOMEWORK_CHECK'&&act.status==='NOT_DONE')t.hw_miss_streak=(t.hw_miss_streak||0)+1;
+      if(a.activity_type==='HOMEWORK_CHECK'&&act.status==='REPEAT')t.hw_miss_streak=0;
+      if(a.activity_type==='WRITING'&&act.status==='NOT_DONE')t.writing_miss_streak=(t.writing_miss_streak||0)+1;
     }
     sess.activities.push(act);
+  }
+  if(old){
+    // 기존 기록 자리·시각 유지
+    sess.created_at=old.created_at||new Date().toISOString();
+    const hwAuto=!oldSnap||String(oldSnap.homework_notice||'')===String(genHomeworkNotice(oldSnap)||'');
+    const newHw=genHomeworkNotice(sess,ipDone);
+    sess.homework_notice=hwAuto?newHw:((oldSnap&&oldSnap.homework_notice)||newHw);
+    const newGen=genComment(sess);
+    sess.daily_comment=(old.comment_edited&&old.daily_comment)?mergeComment(old.daily_comment,newGen):newGen;
+    const ix=S.sessions.findIndex(x=>x.id===old.id);if(ix>=0)S.sessions[ix]=sess;else S.sessions.push(sess);
+    for(const tr of S.tracks.filter(x=>x.student_id===d.student_id))recalcStreaks(tr);
+    let newAlerts=[];try{newAlerts=evaluateStudent(d.student_id,d.session_date);}catch(e){console.error(e);}
+    persist();
+    return {session:sess,newAlerts,edited:true};
   }
   sess.created_at=new Date().toISOString();
   if(EDIT_DRAFT&&EDIT_DRAFT.sid===d.student_id&&EDIT_DRAFT.date===d.session_date){sess.redo_of=EDIT_DRAFT.ids.slice();if(EDIT_DRAFT.sent)sess.corrected=true;EDIT_DRAFT=null;}
@@ -1014,6 +1152,7 @@ function saveSession(d){
   persist();
   return {session:sess,newAlerts};
 }
+
 
 // --- 세션 되돌리기 · 삭제 · 다시 입력 (잘못 입력한 기록 정정) ---
 // 같은 날짜에 기록이 여러 건이면 마지막 것만 '유효 기록'으로 본다 (포인트 · 알림장 집계)
@@ -1468,7 +1607,7 @@ function studentCard(s,sch,date){
 }
 function quickRow(s,sd,date,comp){
   if(date>todayISO())return '';
-  if(comp==='DONE'||comp==='NOT_SENT'){const x=S.sessions.filter(y=>y.student_id===s.id&&y.session_date===date).pop();return '<div class="row qk" style="margin-top:8px"><span class="note">'+(comp==='DONE'?'오늘 끝':'알림장만 남음')+'</span>'+(x?atBtn(x.id,1)+'<button class="btn s p" data-act="shareComment" data-id="'+x.id+'">알림장 공유</button><button class="btn s" data-act="copyComment" data-id="'+x.id+'">복사</button><a class="btn s" href="#/notices?date='+date+'&focus='+x.id+'">알림장 수정</a><label class="note"><input type="checkbox" data-act="toggleSent" data-id="'+x.id+'"'+(x.sent?' checked':'')+'> 보냄</label><button class="link note" data-act="redoSession" data-sid="'+s.id+'" data-date="'+date+'" title="오늘 기록을 지우고 다시 입력 (진도 되돌림)">기록 수정</button>':'')+'<a class="note" href="#/student/'+s.id+'">기록 보기</a></div>';}
+  if(comp==='DONE'||comp==='NOT_SENT'){const x=S.sessions.filter(y=>y.student_id===s.id&&y.session_date===date).pop();return '<div class="row qk" style="margin-top:8px"><span class="note">'+(comp==='DONE'?'오늘 끝':'알림장만 남음')+'</span>'+(x?atBtn(x.id,1)+'<button class="btn s p" data-act="shareComment" data-id="'+x.id+'">알림장 공유</button><button class="btn s" data-act="copyComment" data-id="'+x.id+'">복사</button><a class="btn s" href="#/notices?date='+date+'&focus='+x.id+'">알림장 수정</a><label class="note"><input type="checkbox" data-act="toggleSent" data-id="'+x.id+'"'+(x.sent?' checked':'')+'> 보냄</label><button class="link note" data-act="editSession" data-id="'+x.id+'" title="원서·단어테스트처럼 나중에 채울 것을 이어서 입력 (기존 기록 그대로 유지)">책·단어 추가</button> <button class="link note" data-act="redoSession" data-sid="'+s.id+'" data-date="'+date+'" title="오늘 기록을 지우고 다시 입력 (진도 되돌림)">기록 수정</button>':'')+'<a class="note" href="#/student/'+s.id+'">기록 보기</a></div>';}
   if(comp==='ABSENT')return '';
   if(!activeTracks(s.id).length)return '<div class="row qk" style="margin-top:8px"><a class="btn s" href="#/student/'+s.id+'?edit=tracks">교재 먼저 설정</a></div>';
   const vt=sd.vt.find(t=>t.next_unit_id);
@@ -1531,7 +1670,7 @@ function sessRow(x){
   const on=x.activities.filter(a=>a.activity_type==='HOMEWORK_CHECK'&&(byId(S.books,a.book_id)||{}).category==='VOCAB').map(a=>MARK[a.status]).join(' ');
   const ip=x.activities.filter(a=>a.activity_type==='INDIVIDUAL_PROGRESS').map(a=>{const b=byId(S.books,a.book_id);return '<div>'+h(b?b.book_name:'')+' <b>'+(a.status==='REVIEW'?h(a.lesson_note||'복습·오답'):h(unitShort(b,a.unit_id))+' '+MARK[a.status]+(a.lesson_note?' '+h(a.lesson_note):''))+'</b>'+(a.rubric?' <span class="note">'+RUBRIC.map(([k,l])=>a.rubric[k]!=null?l[0]+a.rubric[k]:'').filter(Boolean).join('·')+'</span>':'')+(a.work?'<div class="note">「'+h(a.work)+'」</div>':'')+(a.photo_id?photoTag(a.photo_id):'')+'</div>';}).join('');
   const vt=x.activities.find(a=>a.activity_type==='VOCAB_TEST');const vb=vt?byId(S.books,vt.book_id):null;
-  return '<tr><td>'+monthSeq(x)+'</td><td style="white-space:nowrap">'+h(x.session_date)+'</td><td>'+h(x.original_book_title||nameOf(S.original_books,x.original_book_id)||'—')+'</td><td>'+h(hw)+'</td><td>'+h(on)+'</td><td>'+(ip||'<span class="note">—</span>')+'</td><td>'+(vt?(vt.kind==='REVIEW'?'<span class="badge b-brass">리뷰 '+h(vt.range||'')+'</span>':h(unitShort(vb,vt.unit_id)))+(vt.pct!=null?'<div class="note">'+vt.score+'/'+vt.total+' · '+vt.pct+'% '+h(vt.result)+'</div>':''):'')+'</td><td style="white-space:nowrap;color:var(--brass-ink)">'+stars(x.attitude)+'</td><td class="note" style="max-width:220px;white-space:pre-line">'+h(x.homework_notice)+'</td><td style="white-space:nowrap">'+(x.daily_comment?'<button class="btn s" data-act="copyComment" data-id="'+x.id+'">복사</button> <a class="btn s" href="#/notices?date='+h(x.session_date)+'&focus='+x.id+'">알림장</a>'+(x.sent?' <span class="badge b-good">보냄</span>':'')+(x.corrected?' <span class="badge b-warn">정정</span>':''):'')+(isPrimarySession(x)?'':' <span class="badge b-muted" title="같은 날 더 최근 기록이 있어 포인트에서 제외">중복</span>')+(lateInfo(x)?' <span class="badge b-muted" title="입력 마감 이후에 기록됨">마감 후 '+h(lateInfo(x).time)+'</span>':'')+'<div style="margin-top:4px"><button class="btn s" data-act="redoSession" data-sid="'+x.student_id+'" data-date="'+h(x.session_date)+'" title="이 날짜 기록을 지우고 다시 입력 (진도 되돌림)">기록 수정</button> <button class="btn s d" data-act="delSession" data-id="'+x.id+'">삭제</button></div></td><td>'+h(nameOf(S.teachers,x.teacher_id))+'</td></tr>';
+  return '<tr><td>'+monthSeq(x)+'</td><td style="white-space:nowrap">'+h(x.session_date)+'</td><td>'+h(x.original_book_title||nameOf(S.original_books,x.original_book_id)||'—')+'</td><td>'+h(hw)+'</td><td>'+h(on)+'</td><td>'+(ip||'<span class="note">—</span>')+'</td><td>'+(vt?(vt.kind==='REVIEW'?'<span class="badge b-brass">리뷰 '+h(vt.range||'')+'</span>':h(unitShort(vb,vt.unit_id)))+(vt.pct!=null?'<div class="note">'+vt.score+'/'+vt.total+' · '+vt.pct+'% '+h(vt.result)+'</div>':''):'')+'</td><td style="white-space:nowrap;color:var(--brass-ink)">'+stars(x.attitude)+'</td><td class="note" style="max-width:220px;white-space:pre-line">'+h(x.homework_notice)+'</td><td style="white-space:nowrap">'+(x.daily_comment?'<button class="btn s" data-act="copyComment" data-id="'+x.id+'">복사</button> <a class="btn s" href="#/notices?date='+h(x.session_date)+'&focus='+x.id+'">알림장</a>'+(x.sent?' <span class="badge b-good">보냄</span>':'')+(x.corrected?' <span class="badge b-warn">정정</span>':''):'')+(isPrimarySession(x)?'':' <span class="badge b-muted" title="같은 날 더 최근 기록이 있어 포인트에서 제외">중복</span>')+(lateInfo(x)?' <span class="badge b-muted" title="입력 마감 이후에 기록됨">마감 후 '+h(lateInfo(x).time)+'</span>':'')+'<div style="margin-top:4px"><button class="btn s" data-act="editSession" data-id="'+x.id+'" title="원서·단어테스트처럼 나중에 채울 것을 이어서 입력 (기존 기록 그대로 유지)">이어서 입력</button> <button class="btn s" data-act="redoSession" data-sid="'+x.student_id+'" data-date="'+h(x.session_date)+'" title="이 날짜 기록을 지우고 다시 입력 (진도 되돌림)">기록 수정</button> <button class="btn s d" data-act="delSession" data-id="'+x.id+'">삭제</button></div></td><td>'+h(nameOf(S.teachers,x.teacher_id))+'</td></tr>';
 }
 function viewStudent(id,q){
   const s=studentOf(id);if(!s)return notFound('학생');
@@ -1588,10 +1727,77 @@ function rubricHelp(i){
 function ipRowHtml(i,t,cands,defId){
   return '<div class="iprow" data-i="'+i+'" style="margin-bottom:8px;padding:8px 10px;border:1px solid var(--line-2);border-radius:var(--r-sm)"><div class="line" style="margin-bottom:4px"><select class="ipTrack" data-i="'+i+'">'+opt(cands,t.id,x=>CAT_S[x.category]+' · '+bookOf(x).book_name+(x.id===defId?' ★':''))+'</select><button class="link note" data-act="ipRemove" data-i="'+i+'" style="text-decoration:none">✕ 오늘 안 함</button></div><div class="ipBody" id="ipBody_'+i+'">'+ipBody(i,t)+'</div></div>';
 }
+// 기존 기록을 그대로 불러와 '이어서 입력·수정'하게 세션 화면의 칸을 채운다 (책·단어테스트·원서·태도 등을 나중에 채울 때)
+function prefillSessionEdit(ed){
+  if(!ed)return;
+  const s=studentOf(ed.student_id);if(!s)return;
+  const trs=activeTracks(ed.student_id);
+  const t1=$('#seBookTitle');if(t1)t1.value=ed.original_book_title||'';
+  const r1=$('#seRec');if(r1)r1.value=ed.recording_url||'';
+  const nt=$('#seNote');if(nt)nt.value=ed.teacher_note||'';
+  const tc=$('#seTeacher');if(tc&&ed.teacher_id&&S.teachers.some(x=>x.id===ed.teacher_id))tc.value=ed.teacher_id;
+  const ar=document.querySelector('input[name="seAttitude"][value="'+(Number(ed.attitude)||5)+'"]');if(ar)ar.checked=true;
+  const acts=ed.activities||[];
+  // 숙제 검사
+  const boxH=$('#hwRows');
+  if(boxH){
+    const hwActs=acts.filter(a=>a.activity_type==='HOMEWORK_CHECK');
+    const hcAll=trs.filter(x=>x.next_unit_id||x.category==='VOCAB'||hwActs.some(a=>a.track_id===x.id));
+    for(const a of hwActs){const tr=a.track_id?S.tracks.find(x=>x.id===a.track_id):null;if(tr&&!hcAll.includes(tr))hcAll.push(tr);}
+    let html='',i=0;
+    for(const a of hwActs){const tr=a.track_id?S.tracks.find(x=>x.id===a.track_id):null;if(a.track_id&&!tr)continue;html+=hwRow(i,tr,hcAll,tr?'':(a.custom_name||''));i++;}
+    boxH.innerHTML=html;boxH.dataset.n=String(i);
+    let j=0;
+    for(const a of hwActs){const tr=a.track_id?S.tracks.find(x=>x.id===a.track_id):null;if(a.track_id&&!tr)continue;
+      const row=boxH.querySelector('.hwrow[data-i="'+j+'"]');
+      if(row){const rad=row.querySelector('input[name="st_hw_'+j+'"][value="'+a.status+'"]');if(rad)rad.checked=true;
+        const us=row.querySelector('.hwUnit');if(us&&a.unit_id){const bk=tr?bookOf(tr):null;if(bk&&unitsOf(bk).some(u=>u.id===a.unit_id))us.value=a.unit_id;}}
+      j++;}
+  }
+  // 오늘 교재
+  const boxI=$('#ipRows');
+  if(boxI){
+    const sd=slotData(ed.student_id);
+    const list=[];for(const a of acts){if(a.activity_type!=='INDIVIDUAL_PROGRESS')continue;const tr=S.tracks.find(x=>x.id===a.track_id);if(tr)list.push({a,tr});}
+    const cands=trs.slice();for(const x of list)if(!cands.includes(x.tr))cands.push(x.tr);
+    let html='',i=0;
+    for(const x of list){html+=ipRowHtml(i,x.tr,cands,sd.def?sd.def.id:null);i++;}
+    boxI.innerHTML=html;boxI.dataset.n=String(i);
+    i=0;
+    for(const x of list){
+      const a=x.a;const b=bookOf(x.tr);
+      const st=document.querySelector('input[name="st_ip_'+i+'"][value="'+(a.status||'COMPLETED')+'"]');if(st)st.checked=true;
+      const us=$('#ipUnit_'+i);if(us&&a.unit_id&&unitsOf(b).some(u=>u.id===a.unit_id))us.value=a.unit_id;
+      const rs=$('#ipReason_'+i);if(rs&&us&&us.value!==us.dataset.nx)rs.hidden=false;
+      const ln=$('#ln_'+i);if(ln)ln.value=a.lesson_note||'';
+      if(x.tr.category==='WRITING'){
+        if(a.rubric){for(const k of ['acc','idea','expr']){const el=$('#rb_'+k+'_'+i);if(el&&a.rubric[k]!=null)el.value=a.rubric[k];}}
+        const wk=$('#wk_'+i);if(wk)wk.value=a.work||'';
+        if(a.evidence){const en=$('#ev_n_'+i);if(en&&a.evidence.sentences!=null)en.value=a.evidence.sentences;const ee=$('#ev_e_'+i);if(ee&&a.evidence.errors!=null)ee.value=a.evidence.errors;
+          for(const k of (a.evidence.ideas||[])){const cb=document.querySelector('.idea[data-i="'+i+'"][value="'+k+'"]');if(cb)cb.checked=true;}
+          const ow=$('#ev_own_'+i);if(ow&&a.evidence.own)ow.checked=true;try{recalcRubric(i);}catch(e){}}
+      }
+      i++;
+    }
+  }
+  // 단어 Test
+  for(const t of slotData(ed.student_id).vt){
+    const old=acts.find(a=>a.activity_type==='VOCAB_TEST'&&a.track_id===t.id);
+    const sc=$('#vt_'+t.id),tt=$('#vtT_'+t.id),us=$('#vtU_'+t.id),rg=$('#vtR_'+t.id);
+    if(!sc)continue;
+    if(old){
+      if(old.score!=null)sc.value=old.score;if(tt&&old.total!=null)tt.value=old.total;
+      if(old.kind==='REVIEW'){if(us)us.value='__review';if(rg){rg.hidden=false;rg.value=old.range||'';}}
+      else if(us&&old.unit_id){us.value=old.unit_id;}
+      try{const p=pct1(sc.value,tt?tt.value:'');const jj=$('#vtj_'+t.id);if(jj&&p!=null)jj.textContent=p+'%';}catch(e){}
+    }
+  }
+}
 function viewSession(id,q){
   const s=studentOf(id);if(!s)return notFound('학생');
   const date=q.date||todayISO();const loc=locOf(s.location_id);const order=(loc&&loc.flow_order&&loc.flow_order.length)?loc.flow_order:SLOTS;
-  const trs=activeTracks(id);if(!trs.length)return '<h1>세션 입력 · '+h(s.name)+'</h1><div class="empty">교재가 설정되지 않은 학생입니다. <a href="#/student/'+s.id+'?edit=tracks">교재 설정</a>을 먼저 하세요.</div>';
+  const ED=(q.edit&&byId(S.sessions,q.edit)&&byId(S.sessions,q.edit).student_id===id)?byId(S.sessions,q.edit):null;
+  const trs=activeTracks(id);if(!trs.length&&!ED)return '<h1>세션 입력 · '+h(s.name)+'</h1><div class="empty">교재가 설정되지 않은 학생입니다. <a href="#/student/'+s.id+'?edit=tracks">교재 설정</a>을 먼저 하세요.</div>';
   const sd=slotData(id);let n=0;const rows=[];
   const already=S.sessions.filter(x=>x.student_id===id&&x.session_date===date).length;
   for(const k of order){
@@ -1601,13 +1807,14 @@ function viewSession(id,q){
       rows.push(seRow(n,'오늘 교재',cands.length?'<div id="ipRows" data-sid="'+s.id+'" data-n="'+init.length+'">'+init.map((t,i)=>ipRowHtml(i,t,cands,sd.def?sd.def.id:null)).join('')+'</div><div class="line"><button class="btn s" data-act="ipAdd">+ 교재 하나 더</button><button class="btn s" data-act="toggleQb">+ 새 교재 만들기</button></div><div id="qbHost" hidden>'+quickBookForm(s.id,'session')+'</div>':'<span class="note">학원에서 진행하는 교재가 없습니다 (모든 교재가 숙제 방식). </span><button class="btn s" data-act="toggleQb">+ 새 교재 만들기</button><div id="ipRows" data-sid="'+s.id+'" data-n="0"></div><div id="qbHost" hidden>'+quickBookForm(s.id,'session')+'</div>'));}
     else if(k==='VT'){for(const t of sd.vt){const b=bookOf(t);n++;const rd=reviewDue(t);rows.push(seRow(n,'단어 · '+h(b.book_name),t.next_unit_id?'<div class="line"><select id="vtU_'+t.id+'" class="vtU" data-t="'+t.id+'" title="시험 본 Unit">'+opt(unitsOf(b),rd?'':t.next_unit_id,u=>u.unit_name)+'<option value="__review"'+(rd?' selected':'')+'>리뷰 테스트…</option></select><input type="text" id="vtR_'+t.id+'" placeholder="범위 (예: Unit 1-5)" value="'+h(rd||'')+'" style="width:130px"'+(rd?'':' hidden')+'><span><input type="number" class="vt" data-t="'+t.id+'" id="vt_'+t.id+'" min="0" placeholder="점수"> / <input type="number" class="vt" data-t="'+t.id+'" id="vtT_'+t.id+'" min="1" value="12"></span><span id="vtj_'+t.id+'" class="note">'+(rd?'리뷰 테스트 차례입니다 ('+h(rd)+')':'안 봤으면 비워두기')+'</span></div>':'<span class="note">'+h(TRACK_ST[t.status]||t.status)+'</span>'));}}
   }
-  const D=(EDIT_DRAFT&&EDIT_DRAFT.sid===id&&EDIT_DRAFT.date===date)?EDIT_DRAFT:null;
-  if(D)setTimeout(()=>{const t=$('#seBookTitle');if(t&&D.title)t.value=D.title;const r=$('#seRec');if(r&&D.rec)r.value=D.rec;const nt=$('#seNote');if(nt&&D.note)nt.value=D.note;for(const [tid,v] of Object.entries(D.vt||{})){const sc=$('#vt_'+tid),tt=$('#vtT_'+tid);if(sc&&v.score!=null)sc.value=v.score;if(tt&&v.total)tt.value=v.total;}},30);
-  return '<div class="bar"><div><h1>세션 입력 · '+h(s.name)+'</h1><p class="sub" style="margin:0">AR '+h(s.ar_level)+' · '+h(loc?loc.name:'')+' · 순서는 지점 Flow를 따릅니다'+(already&&!D?' · '+badge('b-warn','이 날짜에 이미 '+already+'회 입력됨 — 고치려면 학생 페이지의 "기록 수정"을 쓰세요'):'')+'</p></div><span class="sp"></span>'+
+  const D=(!ED&&EDIT_DRAFT&&EDIT_DRAFT.sid===id&&EDIT_DRAFT.date===date)?EDIT_DRAFT:null;
+  if(ED)setTimeout(()=>{try{prefillSessionEdit(ED);}catch(e){console.error(e);}},30);
+  else if(D)setTimeout(()=>{const t=$('#seBookTitle');if(t&&D.title)t.value=D.title;const r=$('#seRec');if(r&&D.rec)r.value=D.rec;const nt=$('#seNote');if(nt&&D.note)nt.value=D.note;for(const [tid,v] of Object.entries(D.vt||{})){const sc=$('#vt_'+tid),tt=$('#vtT_'+tid);if(sc&&v.score!=null)sc.value=v.score;if(tt&&v.total)tt.value=v.total;}},30);
+  return '<div class="bar"><div><h1>'+(ED?'세션 수정 · ':'세션 입력 · ')+h(s.name)+'</h1><p class="sub" style="margin:0">AR '+h(s.ar_level)+' · '+h(loc?loc.name:'')+' · 순서는 지점 Flow를 따릅니다'+(ED?' · '+badge('b-brass','기존 기록 불러옴 — 바꿀 곳만 고쳐 저장'):(already&&!D?' · '+badge('b-warn','이 날짜에 이미 '+already+'회 입력됨 — 고치려면 학생 페이지의 "기록 수정"을 쓰세요'):''))+'</p></div><span class="sp"></span>'+
   '<label class="f">날짜<input type="date" id="seDate" value="'+date+'"></label><label class="f">강사<select id="seTeacher">'+opt(S.teachers,(D&&D.teacher_id)||myId(s.homeroom_teacher_id))+'</select></label></div>'+
-  (D?'<div class="ban">다시 입력 중 — '+h(fmtDateK(date))+' 기록 '+D.removed+'건을 지우고 진도를 기록 전으로 되돌렸습니다. 원서·태도·메모·단어 점수는 그대로 채워 두었으니 틀린 곳만 고쳐 저장하세요.'+(D.sent?' <b>이미 발송된 알림장이 있어 새 알림장에 "정정" 표시가 붙습니다 — 다시 보내 주세요.</b>':'')+(D.notes.length?'<div style="margin-top:4px">되돌리지 못한 항목: '+h(D.notes.join(' / '))+'</div>':'')+'</div>':'')+
+  (ED?'<div class="ban">기존 기록을 그대로 불러왔습니다 — 원서·단어테스트처럼 나중에 채울 것만 더 적고 <b>수정 저장</b>을 누르세요. 진도와 알림장에 바로 반영되고, 알림장에서 직접 고친 문장은 그대로 둔 채 바뀐 항목만 바꿔 끼웁니다.</div>':'')+(D?'<div class="ban">다시 입력 중 — '+h(fmtDateK(date))+' 기록 '+D.removed+'건을 지우고 진도를 기록 전으로 되돌렸습니다. 원서·태도·메모·단어 점수는 그대로 채워 두었으니 틀린 곳만 고쳐 저장하세요.'+(D.sent?' <b>이미 발송된 알림장이 있어 새 알림장에 "정정" 표시가 붙습니다 — 다시 보내 주세요.</b>':'')+(D.notes.length?'<div style="margin-top:4px">되돌리지 못한 항목: '+h(D.notes.join(' / '))+'</div>':'')+'</div>':'')+
   '<div class="panel">'+rows.join('')+seRow(n+1,'수업태도','<div class="line"><div class="chips">'+[5,4,3,2,1].map(v=>'<label class="chip-opt"><input type="radio" name="seAttitude" value="'+v+'"'+(v===((D&&D.attitude)||5)?' checked':'')+'><span>'+'★'.repeat(v)+'☆'.repeat(5-v)+'</span></label>').join('')+'</div></div>')+'<div class="srow"><div class="n"></div><div><input type="text" id="seNote" placeholder="메모 (내부용, 선택)" style="width:100%"></div></div>'+
-  '<div class="bar" style="margin-top:14px"><span class="note">기본값은 전부 "완료". 다른 것만 바꾸고 저장하세요.</span><span class="sp"></span><a class="btn" href="#/student/'+s.id+'">취소</a><button class="btn b" data-act="saveSession" data-id="'+s.id+'">저장</button></div></div>';
+  '<div class="bar" style="margin-top:14px"><span class="note">기본값은 전부 "완료". 다른 것만 바꾸고 저장하세요.</span><span class="sp"></span><a class="btn" href="#/student/'+s.id+'">취소</a><button class="btn b" data-act="saveSession" data-id="'+s.id+'">'+(ED?'수정 저장':'저장')+'</button></div></div>';
 }
 function noticeEditor(x){
   return '<div class="grid g2"><div class="panel"><h2>숙제 안내</h2><textarea id="nt_hw_'+x.id+'" style="min-height:110px">'+h(x.homework_notice)+'</textarea><p class="note">교재별 문구는 커리큘럼 화면에서 바꿀 수 있습니다.</p></div>'+
@@ -1884,7 +2091,7 @@ function viewNotices(q){
   (rows.length?(()=>{const pa=(S.meta.tools||{}).praise_app;const pts=pointRows(date,loc);const todo=pts.filter(x=>x.diff!==0).length;return '<div class="panel" style="border-color:var(--brass)"><div class="bar"><b>오늘 포인트 (칭찬모아 지급용)</b><span class="note">세션 기록에서 자동 계산 · 같은 날 중복 기록은 마지막 것만 · '+pts.length+'명 · 합계 '+pts.reduce((n,x)=>n+x.d.total,0)+'P'+(todo?' · 지급할 것 '+todo+'명':' · 모두 지급 완료')+'</span><span class="sp"></span><button class="btn s" data-act="copyPoints" data-date="'+date+'" data-loc="'+loc+'">지급할 포인트 복사</button><button class="btn s p" data-act="markPointsPaid" data-date="'+date+'" data-loc="'+loc+'"'+(todo?'':' disabled')+'>칭찬모아 지급 완료</button>'+(pa?'<a class="btn s b" href="'+h(pa)+'" target="_blank" rel="noopener">칭찬모아 열기 ↗</a>':'')+'</div>'+(pts.length?'<div class="tw"><table class="t" style="font-size:13px"><tbody>'+pts.map(x=>'<tr><td style="white-space:nowrap"><b>'+h(x.s.name)+'</b></td><td class="note">'+h(x.r?pointsText(x.d):'기록 삭제됨')+'</td><td style="text-align:right;white-space:nowrap"><b>'+x.d.total+'P</b>'+(x.paid!=null?'<div class="note" style="color:'+(x.diff===0?'var(--good,#3a7d44)':'var(--bad,#b3412e)')+'">'+h(pointDiffText(x))+'</div>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="note" style="margin:6px 0 0">오늘 포인트가 생긴 학생이 없습니다.</p>')+'<p class="note" style="margin:6px 0 0">칭찬모아는 외부 연동(API)이 없어 자동 지급은 되지 않습니다. 목록을 보고 칭찬모아에서 학생·기준을 골라 지급하세요. 포인트 규칙은 설정에서 바꿉니다.</p></div>';})():'')+
   (rows.length?rows.map(r=>'<div class="panel" id="np_'+r.x.id+'"'+(q.focus===r.x.id?' style="border-color:var(--brass)"':'')+'><div class="bar" style="margin-bottom:8px"><b style="font-size:16px"><a href="#/student/'+r.s.id+'" style="color:inherit;text-decoration:none">'+h(r.s.name)+'</a></b><span class="note">'+h(nameOf(S.locations,r.x.location_id))+' · '+h(nameOf(S.teachers,r.x.teacher_id))+' · '+monthSeq(r.x)+'회차</span><span class="sp"></span>'+(()=>{const li=lateInfo(r.x);const prim=isPrimarySession(r.x);return (prim?'':badge('b-muted','이전 기록 · 중복 (포인트 제외)')+' <button class="btn s d" data-act="delSession" data-id="'+r.x.id+'">이 기록 삭제</button> ')+(li?badge('b-warn','마감 후 입력 '+(li.nextDay?'(다음날) ':'')+li.time)+' ':'')+(r.x.corrected&&!r.x.sent?badge('b-warn','정정 · 다시 보내기')+' ':'')+(prim?'<button class="btn s" data-act="redoSession" data-sid="'+r.s.id+'" data-date="'+date+'" title="이 날짜 기록을 지우고 다시 입력 (진도 되돌림)">기록 수정</button> ':'')+(r.x.sent?badge('b-good',r.x.sent_via==='ALIMTALK'?'보냄 · 알림톡':'보냄'):badge('b-muted','대기'));})()+'</div>'+
     '<textarea id="nt_cm_'+r.x.id+'" style="min-height:220px">'+h(r.x.daily_comment)+'</textarea><input type="hidden" id="nt_hw_'+r.x.id+'" value="'+h(r.x.homework_notice)+'">'+
-    '<div class="bar" style="margin-top:8px"><button class="btn p s" data-act="saveNotice" data-id="'+r.x.id+'">수정 저장</button><button class="btn s" data-act="copyComment" data-id="'+r.x.id+'">복사</button>'+atBtn(r.x.id,1)+'<button class="btn s p" data-act="shareComment" data-id="'+r.x.id+'">공유</button><button class="btn s" data-act="smsComment" data-id="'+r.x.id+'">문자</button><button class="btn s" data-act="regenNotice" data-id="'+r.x.id+'">다시 생성</button><label class="note" style="margin-left:auto"><input type="checkbox" data-act="toggleSent" data-id="'+r.x.id+'"'+(r.x.sent?' checked':'')+'> 보냄</label></div></div>').join(''):
+    '<div class="bar" style="margin-top:8px"><button class="btn p s" data-act="saveNotice" data-id="'+r.x.id+'">수정 저장</button><button class="btn s" data-act="copyComment" data-id="'+r.x.id+'">복사</button>'+atBtn(r.x.id,1)+'<button class="btn s p" data-act="shareComment" data-id="'+r.x.id+'">공유</button><button class="btn s" data-act="smsComment" data-id="'+r.x.id+'">문자</button><button class="btn s" data-act="regenNotice" data-id="'+r.x.id+'">다시 생성</button><button class="btn s b" data-act="editSession" data-id="'+r.x.id+'" title="원서·단어테스트처럼 나중에 채울 것을 이어서 입력 (기존 기록 그대로 유지)">책·단어 추가 입력</button><label class="note" style="margin-left:auto"><input type="checkbox" data-act="toggleSent" data-id="'+r.x.id+'"'+(r.x.sent?' checked':'')+'> 보냄</label></div></div>').join(''):
   '<div class="empty">'+fmtDateK(date)+'에 입력된 세션이 없습니다. Teacher Home에서 세션을 입력하면 알림장이 자동으로 생깁니다.</div>');
 }
 // --- Student Chart (학생 차트 · 진료기록형 포트폴리오) ---
@@ -2248,6 +2455,8 @@ function pointRows(date,loc){const rows=noticeRows(date,loc).filter(r=>isPrimary
   return out.filter(x=>x.d.total>0||x.paid);}
 function pointDiffText(x){if(x.paid==null)return '';if(x.diff===0)return '지급 완료 ✓';return x.diff>0?'추가 지급 +'+x.diff+'P':'회수 '+x.diff+'P';}
 function noticeTextOf(x){const ta=$('#nt_cm_'+x.id);return ta?ta.value:x.daily_comment;}
+// 알림장 화면에서 고치던 칸을 복사·공유·문자로 보내기 전에 상태에 반영한다 (보내고 나서 화면이 다시 그려져도 고친 글이 남도록)
+function syncNoticeDom(x){try{const cm=$('#nt_cm_'+x.id);if(cm){const v=cm.value.trim();if(v!==String(x.daily_comment||'').trim()){x.daily_comment=v;x.comment_edited=true;return true;}}const hw=$('#nt_hw_'+x.id);if(hw){const h=hw.value.trim();if(h!==String(x.homework_notice||'').trim()){x.homework_notice=h;return true;}}}catch(e){}return false;}
 function noticeRows(date,loc){return S.sessions.filter(x=>x.session_date===date&&(!loc||x.location_id===loc)).map(x=>({x,s:studentOf(x.student_id)})).filter(r=>r.s).sort((a,b)=>{const ta=(a.s.schedules.find(y=>y.weekday===wdOf(date))||{}).time||'99',tb=(b.s.schedules.find(y=>y.weekday===wdOf(date))||{}).time||'99';return ta.localeCompare(tb)||a.s.name.localeCompare(b.s.name,'ko');});}
 
 // --- 카카오 알림톡 (솔라피) — 키는 Supabase Edge Function 'alimtalk' 안에만 두고, 이 화면은 채널·템플릿·변수 연결만 가진다 ---
@@ -2382,9 +2591,13 @@ const ACT={
     for(const t of sd.vt)if(t.next_unit_id&&$('#vt_'+t.id)){const sc=$('#vt_'+t.id).value,tt=$('#vtT_'+t.id).value;if(sc!==''&&!(Number(tt)>0)){toast('단어 Test 만점을 입력하세요.');return;}if(sc!==''){const u=$('#vtU_'+t.id)?$('#vtU_'+t.id).value:null;if(u==='__review'){const rg=$('#vtR_'+t.id)?$('#vtR_'+t.id).value.trim():'';if(!rg){toast('리뷰 테스트 범위를 적어 주세요.');return;}acts.push({activity_type:'VOCAB_TEST',kind:'REVIEW',range:rg,track_id:t.id,score:sc,total:tt});}else acts.push({activity_type:'VOCAB_TEST',track_id:t.id,score:sc,total:tt,unit_id:u||null});}}
     if(!acts.length&&!title){toast('기록할 내용이 없습니다.');return;}
     for(const a of acts)if(a.activity_type==='INDIVIDUAL_PROGRESS'&&PENDING_PHOTOS[a._i]){a.photo_blob=PENDING_PHOTOS[a._i];}
-    const r=saveSession({student_id:sid,teacher_id:teacher,location_id:s.location_id,session_date:date,original_book_id:ob?ob.id:null,original_book_title:title,quiz_score:null,quiz_total:null,attitude,recording_url:rec,teacher_note:($('#seNote')&&$('#seNote').value.trim())||'',activities:acts});
+    const rq=route();const editId=(rq&&rq.name==='session'&&rq.q&&rq.q.edit)?rq.q.edit:'';
+    const payload={student_id:sid,teacher_id:teacher,location_id:s.location_id,session_date:date,original_book_id:ob?ob.id:null,original_book_title:title,quiz_score:null,quiz_total:null,attitude,recording_url:rec,teacher_note:($('#seNote')&&$('#seNote').value.trim())||'',activities:acts};
+    if(editId)payload._replaceId=editId;
+    const r=saveSession(payload);
     attachPhotos(r.session,acts);
-    $('#app').innerHTML=sessionConfirm(s,r);hydratePhotos();window.scrollTo(0,0);toast('저장됨 · State 갱신 · 알림장 생성');
+    if(editId){try{history.replaceState(null,'','#/session/'+sid+'?date='+encodeURIComponent(date));}catch(e){}}
+    $('#app').innerHTML=sessionConfirm(s,r);hydratePhotos();window.scrollTo(0,0);toast(editId?'수정 저장됨 · 알림장에 반영':'저장됨 · State 갱신 · 알림장 생성');
   },
   ipUnitAdd(el){const b=byId(S.books,el.dataset.book);if(!b)return;const us=unitsOf(b);const n=us.length+1;const label=b.unit_label||'Unit';for(const u of us)u.is_final=false;b.units.push({id:b.id+'_u'+n,seq_no:n,unit_name:label+' '+n,is_final:true});persist();
     const sel=$('#ipUnit_'+el.dataset.i);if(sel){sel.innerHTML=opt(unitsOf(b),b.id+'_u'+n,u=>u.unit_name);const r=$('#ipReason_'+el.dataset.i);if(r)r.hidden=sel.value===sel.dataset.nx;}toast(b.book_name+' · '+label+' '+n+' 추가됨');},
@@ -2394,12 +2607,13 @@ const ACT={
   async delSession(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;const s=studentOf(x.student_id);if(!await ask((s?s.name:'')+' · '+fmtDateK(x.session_date)+' 기록을 삭제합니다. 이 기록이 올린 진도는 되돌리고'+(x.sent?', 보낸 알림장은 그대로 둡니다':'')+'. 계속할까요?'))return;
     const r=deleteSession(x.id,'삭제');toast('기록 삭제됨'+(r&&r.notes.length?' · 되돌리지 못함: '+r.notes.join(' / '):' · 진도 되돌림'));render();},
   saveNotice(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;const hw=$('#nt_hw_'+x.id),cm=$('#nt_cm_'+x.id);if(hw)x.homework_notice=hw.value.trim();if(cm&&cm.value.trim()!==x.daily_comment){x.daily_comment=cm.value.trim();x.comment_edited=true;}persist();toast('알림장 저장됨');},
-  regenNotice(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;const hw=$('#nt_hw_'+x.id);if(hw)x.homework_notice=hw.value.trim();x.daily_comment=genComment(x);delete x.comment_edited;persist();const cm=$('#nt_cm_'+x.id);if(cm)cm.value=x.daily_comment;toast('템플릿으로 다시 생성됨');},
-  copyComment(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;copyText(noticeTextOf(x));},
-  async shareComment(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;const text=noticeTextOf(x);const s=studentOf(x.student_id);
+  regenNotice(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;const hw=$('#nt_hw_'+x.id);if(hw)x.homework_notice=hw.value.trim();const cm0=$('#nt_cm_'+x.id);const cur=cm0?cm0.value:(x.daily_comment||'');const newGen=genComment(x);if(x.comment_edited){x.daily_comment=mergeComment(cur,newGen);}else{x.daily_comment=newGen;}persist();const cm=$('#nt_cm_'+x.id);if(cm)cm.value=x.daily_comment;toast(x.comment_edited?'다시 생성됨 · 직접 고친 문장은 그대로 두었습니다':'템플릿으로 다시 생성됨');},
+  editSession(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;nav('session',x.student_id,{date:x.session_date,edit:x.id});},
+  copyComment(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;if(syncNoticeDom(x)){try{persist();}catch(e){}}copyText(noticeTextOf(x));},
+  async shareComment(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;if(syncNoticeDom(x)){try{persist();}catch(e){}}const text=noticeTextOf(x);const s=studentOf(x.student_id);
     if(navigator.share){try{await navigator.share({title:(s?s.name:'')+' 알림장',text});x.sent=true;persist();toast('공유됨 · 보냄 처리');render();}catch(e){if(e&&e.name!=='AbortError')toast('공유 실패 — 복사로 보내주세요');}}
     else{copyText(text);toast('이 브라우저는 공유를 지원하지 않아 복사했습니다. 카톡에 붙여 넣으세요.');}},
-  smsComment(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;const s=studentOf(x.student_id);const ph=(s&&s.guardian_phone||'').replace(/[^0-9+]/g,'');if(!ph){toast('학부모 연락처가 없습니다. 학생 정보에서 입력하세요.');return;}const text=noticeTextOf(x);const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent||'');location.href='sms:'+ph+(ios?'&':'?')+'body='+encodeURIComponent(text);x.sent=true;persist();setTimeout(render,500);},
+  smsComment(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;const s=studentOf(x.student_id);const ph=(s&&s.guardian_phone||'').replace(/[^0-9+]/g,'');if(!ph){toast('학부모 연락처가 없습니다. 학생 정보에서 입력하세요.');return;}if(syncNoticeDom(x)){try{persist();}catch(e){}}const text=noticeTextOf(x);const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent||'');location.href='sms:'+ph+(ios?'&':'?')+'body='+encodeURIComponent(text);x.sent=true;persist();setTimeout(render,500);},
   async atSend(el){const x=byId(S.sessions,el.dataset.id);if(!x)return;if(!atOn()){toast('설정 → 카카오 알림톡을 먼저 완료하세요.');return;}
     const m=atBuild(x);if(m.err){toast((m.s?m.s.name+' · ':'')+m.err);return;}
     if(!await ask((x.sent?'※ 이미 보낸 알림장입니다. 한 번 더 보냅니다.\n\n':'')+(m.s?m.s.name+' 학부모 · ':'')+m.to+'\n────────────\n'+m.text+'\n────────────\n카카오 알림톡으로 보낼까요?'))return;
@@ -2611,7 +2825,7 @@ const ACT={
   bulkPreview(){const r=parseBulk($('#bulkBox').value);$('#bulkOut').innerHTML=bulkPreviewHtml(r);},
   async bulkCommit(){const r=parseBulk($('#bulkBox').value);const todo=r.rows.filter(x=>!x.dup);if(!todo.length){toast('등록할 학생이 없습니다. 미리보기로 확인하세요.');$('#bulkOut').innerHTML=bulkPreviewHtml(r);return;}if(!await ask(todo.length+'명을 등록합니다. 계속할까요?'))return;const n=bulkCommit(r);toast(n+'명 등록됨');$('#bulkBox').value='';$('#bulkOut').innerHTML='<p class="note">'+n+'명 등록 완료. 시간표에서 "자동 배치"로 개별진도 슬롯을 잡고, 교재 지급 화면에서 기존 지급분을 정리하세요.</p>';},
   async cloudPushNow(){if(!await ask('이 기기의 데이터로 허브(os_state)를 덮어씁니다. 다른 기기에서 입력한 내용이 있으면 사라집니다. 계속할까요?'))return;const ok=await cloudPush(true);toast(ok?'업로드 완료':'업로드 실패');render();},
-  async cloudPullNow(){if(!await ask('허브의 데이터로 이 기기를 덮어씁니다. 계속할까요?'))return;const cur=await cloudPull().catch(()=>null);if(!cur||!cur.data){toast('허브에 데이터가 없습니다.');return;}const o=migrate(cur.data);if(!o){toast('데이터 형식이 다릅니다.');return;}S=o;for(const k of ['issues','stock'])if(!Array.isArray(S[k]))S[k]=[];CLOUD_VER=cur.version;cacheState();cloudSetStatus('동기화됨 · v'+CLOUD_VER,'b-good');toast('내려받기 완료');render();},
+  async cloudPullNow(){if(!await ask('허브의 데이터로 이 기기를 덮어씁니다. 계속할까요?'))return;const cur=await cloudPull().catch(()=>null);if(!cur||!cur.data){toast('허브에 데이터가 없습니다.');return;}const o=migrate(cur.data);if(!o){toast('데이터 형식이 다릅니다.');return;}S=o;for(const k of ['issues','stock'])if(!Array.isArray(S[k]))S[k]=[];CLOUD_VER=cur.version;cacheState();try{syncSetBase(S);}catch(e){}cloudSetStatus('동기화됨 · v'+CLOUD_VER,'b-good');toast('내려받기 완료');render();},
   async cloudSnapList(){const box=$('#snapList');if(!box)return;box.innerHTML='<p class="note">불러오는 중…</p>';const rows=await cloudSnapshots().catch(()=>[]);box.innerHTML=rows.length?'<div class="tw" style="margin-top:8px"><table class="t" style="font-size:13px"><thead><tr><th>날짜</th><th>버전</th><th>저장 시각</th><th></th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+h(x.day)+'</td><td>v'+h(x.version)+'</td><td class="note">'+h((x.saved_at||'').replace('T',' ').slice(0,16))+'</td><td><button class="btn s" data-act="cloudSnapRestore" data-day="'+h(x.day)+'">이 날짜로 되돌리기</button></td></tr>').join('')+'</tbody></table></div><p class="note">하루에 한 번(30분 간격) 그날의 사본이 서버에 남습니다 (30일 보관). 되돌리면 현재 데이터를 그 사본으로 덮어쓰고 허브에도 올립니다.</p>':'<p class="note">아직 백업이 없습니다. 저장하면 오늘 사본이 생깁니다.</p>';},
   async cloudSnapRestore(el){const day=el.dataset.day;if(!await ask(day+' 사본으로 되돌립니다. 그 이후 입력은 사라집니다. (되돌리기 직전 상태도 오늘 사본으로 한 번 더 남깁니다) 계속할까요?'))return;
     try{await cloudSnapshot(true);const row=await cloudSnapGet(day);if(!row||!row.data){toast('사본을 찾지 못했습니다.');return;}const o=migrate(row.data);if(!o){toast('데이터 형식이 다릅니다.');return;}S=o;for(const k of ['issues','stock'])if(!Array.isArray(S[k]))S[k]=[];cacheState();await cloudPush(true);toast(day+' 사본으로 복구됨');render();}catch(e){toast('복구 실패: '+e.message);}},
@@ -2658,6 +2872,8 @@ const ACT={
 
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='loginForm'){e.preventDefault();ACT.login();}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(!S)return;const fn=ACT[el.dataset.act];if(!fn)return;if(el.type!=='checkbox')e.preventDefault();try{const r=fn(el);if(r&&typeof r.catch==='function')r.catch(err=>{console.error(err);toast('오류: '+err.message);});}catch(err){console.error(err);toast('오류: '+err.message);}});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#app'))return;if(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(checkbox|radio|file|button|submit|hidden)$/.test(t.type||''))){try{UI_DIRTY=true;}catch(err){}}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#app'))return;if(t.tagName==='SELECT'&&!t.classList.contains('hq')){try{UI_DIRTY=true;}catch(err){}}},true);
 document.addEventListener('change',e=>{const el=e.target;
   if(el.classList.contains('hq')){const r=route();r.q[el.dataset.k]=el.value;nav(r.name,r.id,r.q);return;}
   if(el.classList.contains('hwTrack')){const row=el.closest('.hwrow');const box=$('#hwRows');if(!row||!box)return;const hc=activeTracks(box.dataset.sid).filter(x=>x.next_unit_id||x.category==='VOCAB');const t=el.value==='__custom'?null:byId(S.tracks,el.value);row.outerHTML=hwRow(row.dataset.i,t,hc,'');if(!t){const f=$('#hwName_'+row.dataset.i);if(f)f.focus();}return;}
@@ -2752,7 +2968,7 @@ function render(){
   document.body.classList.remove('login');if(r.name==='login'){nav(isDirector()?'dashboard':'home');return;}
   const fn=ROUTES[r.name]||viewHome;let html;
   try{if(isPortal&&typeof ROUTES.s!=='function'){html='<div class="sp-loading" style="padding:48px 16px;text-align:center;color:var(--muted);font-size:14px">불러오는 중…</div>';}else{html=(r.name==='student'||r.name==='session'||r.name==='chart'||r.name==='map'||r.name==='report'||r.name==='manual'||r.name==='consult'||isPortal)?fn(r.id,r.q):fn(r.q);}}catch(err){console.error(err);html='<div class="empty">화면을 그리는 중 오류가 났습니다: '+h(err.message)+'<br><br><button class="btn" data-act="reset">시드 데이터로 초기화</button></div>';}
-  $('#app').innerHTML=html;document.title=academyName()+' OS — 개별진도 운영 시스템';{const bn=$('#brandName');if(bn)bn.textContent=academyName()+' OS';}hydratePhotos();document.body.classList.toggle('kiosk',r.name==='board');document.body.classList.toggle('portal',isPortal);clearInterval(render._bd);if(r.name==='board')render._bd=setInterval(()=>{const c=$('#bd_clock');if(c)c.textContent=new Date().toTimeString().slice(0,5);},30000);
+  $('#app').innerHTML=html;try{UI_DIRTY=false;}catch(e){}document.title=academyName()+' OS — 개별진도 운영 시스템';{const bn=$('#brandName');if(bn)bn.textContent=academyName()+' OS';}hydratePhotos();document.body.classList.toggle('kiosk',r.name==='board');document.body.classList.toggle('portal',isPortal);clearInterval(render._bd);if(r.name==='board')render._bd=setInterval(()=>{const c=$('#bd_clock');if(c)c.textContent=new Date().toTimeString().slice(0,5);},30000);
   try{if(typeof spAfterRender==='function')spAfterRender(r);}catch(e){console.error(e);}
   if(render._r!==r.name){$('#nav').classList.remove('open');render._r=r.name;}
   if(!isPortal){try{renderNav();}catch(e){console.error(e);$('#nav').innerHTML=(isDirector()?NAV_DIRECTOR:NAV_TEACHER).map(([r,l])=>'<a href="#/'+r+'" data-r="'+r+'">'+l+'</a>').join('');}document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===navActive()));}
@@ -2767,10 +2983,11 @@ async function boot(){
   S=await loadStateAsync();fillMissingNotices();applyTheme();
   if(cloudAuthed()&&!currentUser()){try{const t=syncTeacherFromAuth(mwAuth());if(t){localStorage.setItem('epl_user',t.id);localStorage.setItem('epl_role',t.role==='DIRECTOR'?'DIRECTOR':'TEACHER');}}catch(e){console.error(e);}}
   if(cloudAuthed())cloudBoot();
-  window.addEventListener('hashchange',render);window.addEventListener('beforeunload',e=>{if(cloudAuthed()&&(CLOUD_DIRTY||dirtyGet())){cloudPush(false);e.preventDefault();e.returnValue='아직 서버에 저장되지 않은 기록이 있습니다.';}});
+  window.addEventListener('hashchange',render);window.addEventListener('hashchange',()=>{try{if(CLOUD_DEFERRED)setTimeout(()=>cloudPoll(),450);}catch(e){}});window.addEventListener('beforeunload',e=>{if(cloudAuthed()&&(CLOUD_DIRTY||dirtyGet())){cloudPush(false);e.preventDefault();e.returnValue='아직 서버에 저장되지 않은 기록이 있습니다.';}});
+  try{SYNC_BASE=syncBaseOf(S);syncLoadTouch();}catch(e){}
   if(!location.hash)location.hash='#/home';
   render();document.dispatchEvent(new CustomEvent('epl:ready'));
-  setTimeout(()=>{if(dailyRuleCheck())render();},8000);
+  setTimeout(()=>{if(dailyRuleCheck()){try{if(!uiBusyEditing())render();}catch(e){}}},8000);
 }
 boot();
 
@@ -5004,17 +5221,31 @@ function cnHwLine(sess){
 }
 function cnLesson(sess){
   const out=[];
-  const title=one(sess.original_book_title);
+  const title=one(sess.original_book_title||nameOf(S.original_books,sess.original_book_id));
   if(title)out.push('원서 '+title);
   for(const a of (sess.activities||[]))if(a&&a.activity_type==='INDIVIDUAL_PROGRESS'){const t=one(ipText(a));if(t)out.push(t);}
-  const vt=(sess.activities||[]).find(a=>a&&a.activity_type==='VOCAB_TEST'&&a.pct!=null);
-  if(vt){
+  for(const vt of ((sess.activities||[]).filter(a=>a&&a.activity_type==='VOCAB_TEST'&&a.pct!=null))){
     const vb=byId(S.books,vt.book_id);
     const unit=vt.kind==='REVIEW'?('리뷰 테스트 '+(vt.range||'')):(vb&&vt.unit_id?unitLong(vb,vt.unit_id):'');
     const res=RESULT_K[vt.result]||'';
     out.push(one('단어 '+(vb?vb.book_name+' ':'')+unit+' '+vt.score+'/'+vt.total+' ('+vt.pct+'%)'+(res?' '+res:'')));
   }
   return out;
+}
+function cnWriting(sess){
+  const out=[];
+  for(const a of (sess.activities||[])){
+    if(a.activity_type!=='INDIVIDUAL_PROGRESS'||!a.rubric)continue;
+    const b=byId(S.books,a.book_id);const unit=b&&a.unit_id?unitLong(b,a.unit_id):'';
+    const sc=RUBRIC.map(([k,l])=>a.rubric[k]!=null?l+' '+a.rubric[k]:'').filter(Boolean).join(' · ');
+    const t=one([b?b.book_name:'',unit,sc].filter(Boolean).join(' '));
+    if(t)out.push(t+(a.work?' 「'+one(a.work)+'」':''));
+  }
+  return out;
+}
+function cnNextDay(sess){
+  try{const s=studentOf(sess.student_id)||{};if(!s.schedules||!s.schedules.length)return '';
+    for(let i=1;i<=7;i++){const d=addDays(sess.session_date,i);if(s.schedules.some(x=>Number(x.weekday)===wdOf(d)))return fmtDateK(d);}return '';}catch(e){return '';}
 }
 function cnPts(sess){const d=sessionPoints(sess);return {total:Number(d.total)||0,detail:pointsText(d)};}
 function cnMonth(sid,date){const ym=cnYm(date);if(!ym)return null;try{return Number(pointsOf(sid,ym).total)||0;}catch(e){return null;}}
@@ -5038,12 +5269,17 @@ function cnStudentText(sess){
   lines.push('▪ 출결: 출석');
   const lesson=cnLesson(sess);if(lesson.length)lines.push('▪ 오늘 수업: '+lesson.join(' · '));
   const hwl=cnHwLine(sess);if(hwl)lines.push('▪ 숙제: '+hwl);
+  const hwa=String(sess.homework_notice||'').trim();
+  if(hwa){lines.push('▪ 숙제 안내:');for(const ln of hwa.split('\n')){const t=one(ln);if(t)lines.push('   '+t);}}
   const att=Number(sess.attitude);
   if(att>=1&&att<=5)lines.push('▪ 수업 태도: '+'★'.repeat(att)+'☆'.repeat(Math.max(0,5-att)));
+  const wr=cnWriting(sess);if(wr.length)lines.push('▪ 라이팅: '+wr.join(' / '));
+  if(sess.recording_url)lines.push('▪ 북토킹 녹음: '+one(sess.recording_url));
   const pt=cnPts(sess);
   lines.push('▪ 오늘 포인트: '+pt.total+'P'+(pt.detail?' ('+pt.detail+')':''));
   const mo=cnMonth(s.id,date);if(mo!=null)lines.push('▪ 이번 달 누적: '+mo+'P');
   const mx=cnMwXp(sess);if(mx)lines.push('▪ 몬스터월드: 숙제 미션 '+mx.n+'건 승인 (+'+mx.xp+' XP)');
+  const nx=cnNextDay(sess);if(nx)lines.push('▪ 다음 등원일: '+nx);
   const note=one(sess.classnote_note);if(note)lines.push('▪ 선생님 한 줄: '+note);
   return lines.join('\n');
 }
@@ -5071,7 +5307,11 @@ function cnClassText(date,loc,tch){
     const hw=cnHw(sess);if(hw)bits.push(hw.ok===hw.total?'숙제 완료':'숙제 '+hw.ok+'/'+hw.total+' 완료');
     const pt=cnPts(sess);bits.push('오늘 +'+pt.total+'P');
     const mo=cnMonth(s.id,date);if(mo!=null)bits.push('이번 달 '+mo+'P');
+    const att=Number(sess.attitude);if(att>=1&&att<=5)bits.push('태도 '+'★'.repeat(att)+'☆'.repeat(Math.max(0,5-att)));
     lines.push('▪ '+s.name+' — '+bits.join(' · '));
+    const lesson=cnLesson(sess);if(lesson.length)lines.push('   수업: '+lesson.join(' · '));
+    const hwa=String(sess.homework_notice||'').trim();if(hwa)lines.push('   숙제 안내: '+hwa.split('\n').map(one).filter(Boolean).join(' / '));
+    const wr=cnWriting(sess);if(wr.length)lines.push('   라이팅: '+wr.join(' / '));
     const note=one(sess.classnote_note);if(note)lines.push('   '+note);
   }
   return lines.join('\n');
