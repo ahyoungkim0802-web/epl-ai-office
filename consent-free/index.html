@@ -207,6 +207,15 @@ input[type="date"]{min-height:48px;}
 .side-foot{font-size:11px;color:var(--muted);line-height:1.7;padding:0 4px;}
 .side-foot a{color:var(--navy-70);text-decoration:underline;text-underline-offset:2px;}
 
+/* 요금 안내 (첫 10건 무료 · 11건부터 건당 200원) */
+.pricing-card h3{font-size:14px;font-weight:800;letter-spacing:-.01em;}
+.price-lead{margin-top:10px;font-size:12.5px;font-weight:700;color:var(--navy);line-height:1.65;}
+.price-lead em{font-style:normal;color:var(--accent);}
+.price-list{margin-top:12px;border-top:1px solid var(--line);}
+.price-list li{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--navy-70);}
+.price-list li b{font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;}
+.price-note{margin-top:10px;font-size:11px;color:var(--muted);line-height:1.65;}
+
 /* ============================================================
    학부모 동의서 ( ?a=코드 )
    ============================================================ */
@@ -455,6 +464,37 @@ input[type="date"]{min-height:48px;}
 .btn-mini.danger:hover{background:var(--alert-bg);border-color:var(--alert);}
 .btn-mini[disabled]{opacity:.4;cursor:default;}
 
+/* 남은 건수 배지 · 충전 버튼 */
+.adm-title-wrap{min-width:0;}
+.quota-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;}
+.quota-badge{display:inline-flex;align-items:center;font-size:12px;font-weight:700;color:var(--navy);background:var(--ice);border:1px solid var(--ice-2);border-radius:99px;padding:5px 12px;font-variant-numeric:tabular-nums;line-height:1.4;}
+.quota-badge.is-low{background:#FFF8EC;border-color:#F0DCB4;color:#8A5A12;}
+.quota-badge.is-out{background:var(--alert-bg);border-color:var(--alert-line);color:var(--alert);}
+.quota-badge.is-unlimited{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok);}
+.quota-sub{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;}
+.quota-btn{border-color:var(--navy);color:var(--navy);font-weight:700;}
+.quota-btn.is-urgent{background:var(--accent);border-color:var(--accent);color:#fff;}
+.quota-btn.is-urgent:hover{background:#2450B8;border-color:#2450B8;color:#fff;}
+
+/* 충전 안내 모달 */
+.adm-modal-inner.charge-inner{max-width:520px;}
+.charge-body{font-size:13px;color:var(--ink-soft);line-height:1.7;}
+.charge-lead{font-size:12.5px;}
+.charge-pkgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
+.charge-pkg{background:#fff;border:1px solid var(--line-strong);border-radius:10px;padding:12px 8px;text-align:center;transition:all .16s;}
+.charge-pkg b{display:block;font-size:15px;font-weight:800;color:var(--navy);}
+.charge-pkg span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums;}
+.charge-pkg:hover{border-color:var(--navy-40);}
+.charge-pkg.is-on{border-color:var(--accent);background:#F3F7FF;box-shadow:0 0 0 1px var(--accent) inset;}
+.charge-pkg.is-on span{color:var(--accent);font-weight:700;}
+.charge-meta{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;}
+.charge-meta div{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.charge-meta span{font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.03em;}
+.charge-meta b{font-size:12.5px;color:var(--navy);font-weight:700;word-break:break-all;}
+.charge-how{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.65;}
+.charge-msg{margin-top:8px;background:#fff;border:1px dashed var(--line-strong);border-radius:10px;padding:11px 13px;font-family:inherit;font-size:12px;line-height:1.7;color:var(--navy);white-space:pre-wrap;word-break:break-all;}
+@media (max-width:480px){ .charge-meta{grid-template-columns:1fr;} }
+
 /* link card */
 .link-grid{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:20px;align-items:center;margin-top:6px;}
 @media (max-width:620px){ .link-grid{grid-template-columns:1fr;} .qr-box{max-width:170px;} }
@@ -576,6 +616,16 @@ input[type="date"]{min-height:48px;}
 .owner-table td b{font-weight:700;color:var(--navy);}
 .owner-table .num{text-align:right;font-variant-numeric:tabular-nums;}
 .owner-wrap{overflow-x:auto;}
+.ow-quota{display:flex;flex-direction:column;gap:2px;white-space:nowrap;}
+.ow-quota b{font-variant-numeric:tabular-nums;}
+.ow-quota span{font-size:11px;color:var(--muted);}
+.ow-quota.is-out span{color:var(--alert);font-weight:700;}
+.ow-quota.is-unlimited span{color:var(--ok);font-weight:700;}
+.ow-charge{display:flex;gap:4px;flex-wrap:wrap;align-items:center;min-width:186px;}
+.ow-charge .btn-mini{padding:5px 8px;font-size:11px;}
+.ow-custom{display:inline-flex;gap:3px;align-items:center;}
+.ow-custom input{width:58px;font-size:11.5px;padding:5px 6px;}
+.ow-custom .btn-mini{padding:5px 8px;font-size:11px;}
 
 /* ---------- toast ---------- */
 .toast{
@@ -654,6 +704,7 @@ input[type="date"]{min-height:48px;}
       <p class="lede">학원명만 넣으면 우리 학원 전용 동의서 링크와 QR, 관리자 페이지가 바로 생깁니다.<br>학부모는 휴대폰에서 자필 서명까지, 원장님은 제출된 동의서를 PDF로 보관합니다.</p>
       <ul class="hero-chips">
         <li>가입 10초 · 카드 등록 없음</li>
+        <li>첫 10건 완전 무료 · 11건부터 건당 200원</li>
         <li>학부모 자필 전자서명</li>
         <li>학원별 데이터 완전 분리</li>
         <li>PDF · 서명 이미지 저장</li>
@@ -665,7 +716,7 @@ input[type="date"]{min-height:48px;}
     <div class="landing-grid">
       <div class="card signup-card">
         <h2>원장님, 무료로 시작하기</h2>
-        <p class="sub">학원명·성함·연락처·비밀번호 4칸만 넣으면 우리 학원 전용 동의서 링크가 만들어집니다. 광고·결제 없이 무료로 쓰세요.</p>
+        <p class="sub">학원명·성함·연락처·비밀번호 4칸만 넣으면 우리 학원 전용 동의서 링크가 만들어집니다. <b>첫 10건 완전 무료</b>, 11건부터 건당 200원입니다.</p>
         <form id="signupForm" novalidate autocomplete="off">
           <div class="form-grid">
             <div class="fg">
@@ -705,7 +756,7 @@ input[type="date"]{min-height:48px;}
           </details>
           <p class="form-err" id="suErr" hidden></p>
           <button type="submit" class="btn btn-accent btn-block signup-submit" id="btnSignup">10초 만에 무료로 시작하기 <span class="arrow">→</span></button>
-          <p class="signup-foot">가입 즉시 전용 링크 · QR · 관리자 페이지가 만들어집니다. 결제 정보는 받지 않습니다.</p>
+          <p class="signup-foot">가입 즉시 전용 링크 · QR · 관리자 페이지와 <b>무료 10건</b>이 함께 들어갑니다. 가입할 때 결제 정보는 받지 않습니다.</p>
         </form>
       </div>
 
@@ -717,6 +768,17 @@ input[type="date"]{min-height:48px;}
             <li><span class="n">2</span><div><b>전용 링크 · QR 공유</b><span>카톡·문자·QR로 학부모님께 보내면 됩니다.</span></div></li>
             <li><span class="n">3</span><div><b>제출 내역 · PDF 보관</b><span>자필 서명이 담긴 동의서를 확인하고 PDF·서명 이미지로 저장합니다.</span></div></li>
           </ul>
+        </div>
+
+        <div class="card pricing-card" id="pricingCard">
+          <h3>요금 안내</h3>
+          <p class="price-lead">첫 10건 완전 무료 · 11건부터 건당 200원<br><em>(예: 50건 충전 10,000원)</em></p>
+          <ul class="price-list">
+            <li><span>25건 충전</span><b>5,000원</b></li>
+            <li><span>50건 충전</span><b>10,000원</b></li>
+            <li><span>100건 충전</span><b>20,000원</b></li>
+          </ul>
+          <p class="price-note">가입하면 학원마다 10건이 무료로 채워지고, 동의서가 제출될 때마다 1건씩 차감됩니다. 소진 후에는 관리자 페이지에서 건수를 충전해 이어서 쓰세요.</p>
         </div>
 
         <div class="card login-card">
@@ -761,6 +823,15 @@ input[type="date"]{min-height:48px;}
       <h2>학원 코드를 확인해 주세요</h2>
       <p>이 동의서 링크가 올바르지 않거나, 학원 코드가 바뀌었을 수 있습니다.<br>학원에서 받은 링크를 다시 확인해 주세요.</p>
       <a class="btn btn-outline" href="#/">처음으로</a>
+    </div>
+  </div>
+
+  <!-- 무료 체험 10건(+충전 건수) 소진 시 -->
+  <div class="shell" id="formBlocked" hidden>
+    <div class="card notfound-card">
+      <h2>전자동의서 제출이 잠시 멈췄습니다</h2>
+      <p id="formBlockedMsg">학원의 무료 체험 건수(10건)가 모두 사용되었습니다. 원장님께 문의해 주세요.</p>
+      <p class="adm-status" id="formBlockedSub" style="margin-top:8px;"></p>
     </div>
   </div>
 
@@ -1000,7 +1071,14 @@ input[type="date"]{min-height:48px;}
       </a>
 
       <div class="adm-top">
-        <h1><span id="aName">학원</span><span class="code-chip" id="aCodeChip">code</span></h1>
+        <div class="adm-title-wrap">
+          <h1><span id="aName">학원</span><span class="code-chip" id="aCodeChip">code</span></h1>
+          <div class="quota-row">
+            <span class="quota-badge" id="quotaBadge">남은 무료 10/10건</span>
+            <span class="quota-sub" id="quotaSub"></span>
+            <button type="button" class="btn-mini quota-btn" id="btnCharge">건수 충전하기 (건당 200원)</button>
+          </div>
+        </div>
         <div class="adm-top-actions">
           <button type="button" class="btn-mini" id="btnRefreshTop">새로고침</button>
           <button type="button" class="btn-mini" id="btnLogout">로그아웃</button>
@@ -1128,7 +1206,7 @@ input[type="date"]{min-height:48px;}
       <div class="owner-wrap">
         <table class="owner-table" id="owTable">
           <thead>
-            <tr><th>학원명</th><th>학원 코드</th><th>원장님</th><th>연락처</th><th>가입일</th><th class="num">제출</th><th></th></tr>
+            <tr><th>학원명</th><th>학원 코드</th><th>원장님</th><th>연락처</th><th>가입일</th><th class="num">사용 / 잔여</th><th>건수 충전</th><th></th></tr>
           </thead>
           <tbody id="owBody"></tbody>
         </table>
@@ -1137,6 +1215,38 @@ input[type="date"]{min-height:48px;}
     </div>
   </div>
 </section>
+
+<!-- 건수 충전 안내 모달 -->
+<div class="adm-modal" id="chargeModal" hidden>
+  <div class="adm-modal-inner charge-inner" role="dialog" aria-modal="true" aria-label="건수 충전 안내">
+    <div class="adm-modal-head">
+      <div class="adm-modal-title">건수 충전 안내<span>건당 200원 · 충전 즉시 반영</span></div>
+      <button type="button" class="adm-modal-x" id="chargeClose">닫기 ✕</button>
+    </div>
+    <div class="adm-modal-body">
+      <div class="charge-body">
+        <p class="charge-lead">첫 10건은 무료입니다. 모두 사용하셨다면 아래 금액으로 건수를 충전해 이어서 쓰세요.</p>
+        <div class="charge-pkgs" role="radiogroup" aria-label="충전 건수 선택">
+          <button type="button" class="charge-pkg is-on" data-add="25" data-price="5000"><b>25건</b><span>5,000원</span></button>
+          <button type="button" class="charge-pkg" data-add="50" data-price="10000"><b>50건</b><span>10,000원</span></button>
+          <button type="button" class="charge-pkg" data-add="100" data-price="20000"><b>100건</b><span>20,000원</span></button>
+        </div>
+        <div class="charge-meta">
+          <div><span>학원</span><b id="chargeAcademyName">-</b></div>
+          <div><span>학원 코드</span><b id="chargeAcademyCode">-</b></div>
+          <div><span>원장님</span><b id="chargeDirector">-</b></div>
+          <div><span>연락처</span><b id="chargePhone">-</b></div>
+        </div>
+        <p class="charge-how">아래 요청 문구를 복사해 EPL 본사로 보내주시면 충전해 드립니다. 충전이 끝나면 이 페이지의 남은 건수가 바로 늘어납니다.</p>
+        <pre class="charge-msg" id="chargeMsg"></pre>
+      </div>
+    </div>
+    <div class="adm-modal-foot">
+      <button type="button" class="btn btn-primary" id="btnChargeCopy">요청 문구 복사</button>
+      <a class="btn btn-outline" href="https://litt.ly/eplenglish" target="_blank" rel="noopener" id="btnChargeLink">충전 문의하기 →</a>
+    </div>
+  </div>
+</div>
 
 <!-- 서명본 미리보기 모달 -->
 <div class="adm-modal" id="recModal" hidden>
@@ -1418,7 +1528,26 @@ function academyConfig(a){
     clauses: clauses,
     rulesAgreeLabel: RULES_AGREE_LABEL,
     portraitTitle: fillTokens(DEFAULT_PORTRAIT_TITLE, name, retention),
-    portraitBody: fillTokens(DEFAULT_PORTRAIT_BODY, name, retention)
+    portraitBody: fillTokens(DEFAULT_PORTRAIT_BODY, name, retention),
+    /* 건수(quota) — 무료 10건 + 충전 건수. 관리자·학부모 화면 공통 */
+    quota: (a && a.quota != null && isFinite(Number(a.quota))) ? Number(a.quota) : 10,
+    used: (a && a.used != null && isFinite(Number(a.used))) ? Number(a.used) : 0,
+    isUnlimited: !!(a && a.is_unlimited === true),
+    hasQuota: !!(a && a.quota != null)
+  };
+}
+
+/* 건수 계산: 총 quota(무료 10 + 충전) − 제출 수 used. 무제한 학원은 remaining = null */
+function quotaState(a){
+  const unlimited = !!(a && (a.is_unlimited === true || a.isUnlimited === true));
+  const hasQuota = !!(a && a.quota != null && isFinite(Number(a.quota)));
+  const quota = hasQuota ? Number(a.quota) : 10;
+  const rawUsed = (a && a.used != null) ? a.used : (a && a.submissions != null ? a.submissions : 0);
+  const used = isFinite(Number(rawUsed)) ? Number(rawUsed) : 0;
+  const remaining = unlimited ? null : Math.max(quota - used, 0);
+  return {
+    unlimited: unlimited, hasQuota: hasQuota, quota: quota, used: used, remaining: remaining,
+    exhausted: !unlimited && hasQuota && remaining <= 0
   };
 }
 function fillTokens(s, name, retention){
@@ -1585,6 +1714,7 @@ async function initFormView(code){
   $('#formContent').hidden = true;
   $('#formFooter').hidden = true;
   $('#formNotFound').hidden = true;
+  $('#formBlocked').hidden = true;
   $('#formLoading').hidden = false;
   document.body.classList.remove('is-done');
   $('#view-form').classList.remove('is-done');
@@ -1603,6 +1733,11 @@ async function initFormView(code){
       return;
     }
     FORM_CFG = academyConfig(a);
+    if (quotaState(a).exhausted){
+      applyFormConfig();
+      showFormBlocked(a);
+      return;
+    }
   } catch (err){
     $('#formLoading').hidden = true;
     $('#formNotFound').hidden = false;
@@ -1616,6 +1751,25 @@ async function initFormView(code){
   $('#formLoading').hidden = true;
   $('#formContent').hidden = false;
   $('#formFooter').hidden = false;
+}
+
+/* 무료 10건(+충전 건수) 소진 — 학부모 제출 화면을 막고 안내만 보여준다 */
+function showFormBlocked(a){
+  const q = quotaState(a || FORM_CFG || {});
+  const msg = $('#formBlockedMsg');
+  if (msg){
+    msg.textContent = (q.quota > 10)
+      ? '학원의 전자동의서 사용 가능 건수가 모두 사용되었습니다. 원장님께 문의해 주세요.'
+      : '학원의 무료 체험 건수(10건)가 모두 사용되었습니다. 원장님께 문의해 주세요.';
+  }
+  const sub = $('#formBlockedSub');
+  if (sub) sub.textContent = (FORM_CFG && FORM_CFG.name ? FORM_CFG.name + ' · ' : '') + '잠시 후 다시 시도하시거나 학원으로 연락해 주세요.';
+  $('#formLoading').hidden = true;
+  $('#formNotFound').hidden = true;
+  $('#formContent').hidden = true;
+  $('#formFooter').hidden = true;
+  $('#formBlocked').hidden = false;
+  window.scrollTo(0, 0);
 }
 
 function applyFormConfig(){
@@ -2118,9 +2272,14 @@ async function submitForm(){
     };
     finishSubmit(rec);
   } catch (err){
+    const msg = (err && err.message) || '';
+    if (/소진|모두 사용/.test(msg)){
+      showFormBlocked(FORM_CFG);
+      return;
+    }
     btn.disabled = false;
     btn.innerHTML = '동의서 제출하기';
-    showToast((err && err.message) || '전송에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    showToast(msg || '전송에 실패했습니다. 잠시 후 다시 시도해 주세요.');
   }
 }
 
@@ -2376,8 +2535,92 @@ function enterAdminDashboard(){
 
   fillSettingsForm();
   switchAdminTab('records');
+  renderAdminQuota();
   loadAdminRecords();
   window.scrollTo(0, 0);
+}
+
+/* 상단 남은 건수 배지: 남은 무료 7/10건 · 잔여 42건 · 건당 200원 · 무제한 이용 중 */
+function renderAdminQuota(){
+  const a = ADMIN.academy;
+  if (!a) return;
+  const q = quotaState(a);
+  const badge = $('#quotaBadge'), sub = $('#quotaSub'), btn = $('#btnCharge');
+  if (!badge || !btn) return;
+  badge.classList.remove('is-low', 'is-out', 'is-unlimited');
+  btn.classList.remove('is-urgent');
+  if (q.unlimited){
+    badge.textContent = '무제한 이용 중';
+    badge.classList.add('is-unlimited');
+    sub.textContent = '사용 ' + q.used + '건 · 건수 제한 없음';
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  sub.textContent = '사용 ' + q.used + '건 / 총 ' + q.quota + '건';
+  if (q.exhausted){
+    badge.textContent = (q.quota <= 10 ? '무료 체험 ' + q.quota + '건 모두 사용' : '잔여 0건') + ' · 충전 필요';
+    badge.classList.add('is-out');
+    btn.classList.add('is-urgent');
+  } else if (q.quota <= 10){
+    badge.textContent = '남은 무료 ' + q.remaining + '/' + q.quota + '건';
+    if (q.remaining <= 2) badge.classList.add('is-low');
+  } else {
+    badge.textContent = '잔여 ' + q.remaining + '건 · 건당 200원';
+    if (q.remaining <= 2) badge.classList.add('is-low');
+  }
+}
+
+async function refreshAdminMe(){
+  if (!ADMIN.code || !ADMIN.token) return;
+  try {
+    const res = await rpc('cf_me', { p_code: ADMIN.code, p_token: ADMIN.token });
+    if (res && res.ok && res.academy){
+      ADMIN.academy = res.academy;
+      renderAdminQuota();
+    }
+  } catch (e){}
+}
+
+/* ---------- 건수 충전 안내 모달 ---------- */
+const CHARGE = { add: 25, price: 5000 };
+
+function chargeAcademyInfo(){
+  const a = ADMIN.academy || {};
+  const q = quotaState(a);
+  return {
+    name: a.name || '', code: a.code || ADMIN.code || '', director: a.director || '', phone: a.phone || '',
+    quota: q.quota, used: q.used, remaining: q.remaining, unlimited: q.unlimited
+  };
+}
+
+function updateChargeModal(){
+  const info = chargeAcademyInfo();
+  $('#chargeAcademyName').textContent = info.name || '-';
+  $('#chargeAcademyCode').textContent = info.code || '-';
+  $('#chargeDirector').textContent = info.director || '-';
+  $('#chargePhone').textContent = info.phone || '-';
+  $$('.charge-pkg').forEach(b => b.classList.toggle('is-on', Number(b.dataset.add) === CHARGE.add));
+  const msg =
+    '[EPL 전자동의서 건수 충전 요청]\n' +
+    '학원: ' + info.name + ' (' + info.code + ')\n' +
+    '원장님: ' + info.director + '\n' +
+    '연락처: ' + info.phone + '\n' +
+    '요청: ' + CHARGE.add + '건 충전 (' + CHARGE.price.toLocaleString('ko-KR') + '원)\n' +
+    '현재 사용: ' + info.used + '건 / ' + info.quota + '건';
+  $('#chargeMsg').textContent = msg;
+}
+
+function openChargeModal(){
+  CHARGE.add = 25; CHARGE.price = 5000;
+  updateChargeModal();
+  $('#chargeModal').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeChargeModal(){
+  $('#chargeModal').hidden = true;
+  document.body.style.overflow = '';
 }
 
 function switchAdminTab(tab){
@@ -2453,6 +2696,7 @@ function fromDb(r){
 
 async function loadAdminRecords(){
   if (!ADMIN.academy) return;
+  refreshAdminMe();
   $('#admStatus').textContent = '불러오는 중…';
   try {
     const res = await rpc('cf_admin_list', { p_code: ADMIN.code, p_token: ADMIN.token });
@@ -2621,20 +2865,44 @@ function renderOwnerList(list){
   $('#ownerMain').hidden = false;
   $('#owStatus').textContent = '가입 원장님 ' + list.length + '명 · 최신 가입 순';
   const body = $('#owBody');
-  body.innerHTML = list.map(a =>
-    '<tr>' +
+  body.innerHTML = list.map(a => {
+    const q = quotaState(a);
+    const quotaCell = q.unlimited
+      ? '<div class="ow-quota is-unlimited"><b>무제한</b><span>제한 없음</span></div>'
+      : '<div class="ow-quota' + (q.exhausted ? ' is-out' : '') + '">' +
+          '<b>' + q.used + ' / ' + q.quota + '건</b>' +
+          '<span>' + (q.exhausted ? '잔여 0건 · 소진' : '잔여 ' + q.remaining + '건') + '</span>' +
+        '</div>';
+    return '<tr>' +
       '<td><b>' + esc(a.name) + '</b></td>' +
       '<td>' + esc(a.code) + '</td>' +
       '<td>' + esc(a.director) + '</td>' +
       '<td>' + esc(a.phone) + '</td>' +
       '<td>' + esc(formatKoDate(a.created_at)) + '</td>' +
-      '<td class="num">' + esc(String(a.submissions == null ? 0 : a.submissions)) + '</td>' +
+      '<td class="num">' + quotaCell + '</td>' +
+      '<td><div class="ow-charge">' +
+        '<button type="button" class="btn-mini" data-add="25" data-code="' + esc(a.code) + '">+25건</button>' +
+        '<button type="button" class="btn-mini" data-add="50" data-code="' + esc(a.code) + '">+50건</button>' +
+        '<button type="button" class="btn-mini" data-add="100" data-code="' + esc(a.code) + '">+100건</button>' +
+        '<span class="ow-custom"><input type="number" min="1" max="10000" placeholder="직접" aria-label="직접 충전 건수 (' + esc(a.code) + ')"><button type="button" class="btn-mini" data-add-custom="' + esc(a.code) + '">추가</button></span>' +
+      '</div></td>' +
       '<td><button type="button" class="btn-mini danger" data-del="' + esc(a.code) + '" data-name="' + esc(a.name) + '">삭제</button></td>' +
-    '</tr>'
-  ).join('');
+    '</tr>';
+  }).join('');
   const none = list.length === 0;
   $('#owTable').hidden = none;
   $('#owEmpty').hidden = !none;
+}
+
+async function addOwnerCredits(code, add){
+  if (!code || !isFinite(add) || add < 1 || add > 10000){ showToast('충전 건수를 1~10,000 사이로 확인해 주세요.'); return; }
+  try {
+    await rpc('cf_owner_add_credits', { p_key: $('#owKey').value.trim(), p_academy_code: code, p_add: add });
+    showToast('[' + code + '] ' + add + '건을 충전했습니다.');
+    await ownerLoad($('#owKey').value.trim());
+  } catch (err){
+    showToast('충전하지 못했습니다. ' + ((err && err.message) || ''));
+  }
 }
 
 /* =========================================================================
@@ -2713,7 +2981,25 @@ function bindAdminOnce(){
 
   $('#modalClose').addEventListener('click', closeModal);
   $('#recModal').addEventListener('click', e => { if (e.target === $('#recModal')) closeModal(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#recModal').hidden) closeModal(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('#chargeModal').hidden) closeChargeModal();
+    else if (!$('#recModal').hidden) closeModal();
+  });
+
+  // 건수 충전 안내 모달
+  $('#btnCharge').addEventListener('click', openChargeModal);
+  $('#chargeClose').addEventListener('click', closeChargeModal);
+  $('#chargeModal').addEventListener('click', e => { if (e.target === $('#chargeModal')) closeChargeModal(); });
+  $$('.charge-pkg').forEach(btn => btn.addEventListener('click', () => {
+    CHARGE.add = Number(btn.dataset.add) || 25;
+    CHARGE.price = Number(btn.dataset.price) || (CHARGE.add * 200);
+    updateChargeModal();
+  }));
+  $('#btnChargeCopy').addEventListener('click', async () => {
+    const ok = await copyText($('#chargeMsg').textContent);
+    showToast(ok ? '충전 요청 문구를 복사했습니다.' : '복사가 막혔습니다. 문구를 길게 눌러 복사해 주세요.');
+  });
 
   $('#btnAdminPrint').addEventListener('click', () => {
     if (!ADMIN.current) return;
@@ -2825,6 +3111,7 @@ function bindAdminOnce(){
         ADMIN.academy = res.academy;
         $('#aName').textContent = res.academy.name;
         document.title = res.academy.name + ' · 동의서 관리자';
+        renderAdminQuota();
         fillSettingsForm();
         status.textContent = '저장했습니다. 학부모 화면에 바로 반영됩니다.';
         showToast('학원 설정을 저장했습니다.');
@@ -2848,6 +3135,20 @@ function bindOwnerOnce(){
   });
   $('#btnOwnerRefresh').addEventListener('click', () => { const k = $('#owKey').value.trim(); if (k) ownerLoad(k); });
   $('#owBody').addEventListener('click', async e => {
+    const addBtn = e.target.closest('button[data-add]');
+    if (addBtn){
+      await addOwnerCredits(addBtn.dataset.code, Number(addBtn.dataset.add));
+      return;
+    }
+    const customBtn = e.target.closest('button[data-add-custom]');
+    if (customBtn){
+      const box = customBtn.closest('.ow-custom');
+      const inp = box ? box.querySelector('input') : null;
+      const n = inp ? parseInt(inp.value, 10) : NaN;
+      if (!n || n < 1 || n > 10000){ showToast('충전할 건수를 1~10,000 사이로 입력해 주세요.'); if (inp) inp.focus(); return; }
+      await addOwnerCredits(customBtn.dataset.addCustom, n);
+      return;
+    }
     const btn = e.target.closest('button[data-del]');
     if (!btn) return;
     const code = btn.dataset.del, name = btn.dataset.name || code;

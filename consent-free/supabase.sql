@@ -28,6 +28,8 @@ create table if not exists public.consent_academies (
   notice      text not null default '',
   badge       text not null default '2026 신규생 등록',
   clauses     jsonb not null default '[]'::jsonb,
+  quota       int not null default 10 check (quota >= 0),   -- 사용 가능한 총 건수(무료 10건 + 충전 건수)
+  is_unlimited boolean not null default false,            -- true면 건수 제한 없음(EPL 본사·테스트 학원)
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
@@ -35,6 +37,13 @@ create table if not exists public.consent_academies (
 -- 가입 폼에서 이메일 입력은 제거됨(값은 항상 ''). 기존 설치에도 idempotent하게 적용.
 alter table public.consent_academies alter column email drop not null;
 alter table public.consent_academies alter column email set default '';
+
+-- 최초 10건 무료 + 11건째부터 건당 200원(충전제). 기존 설치에도 idempotent하게 적용.
+alter table public.consent_academies add column if not exists quota int not null default 10;
+alter table public.consent_academies add column if not exists is_unlimited boolean not null default false;
+
+-- EPL 본사(자사) 학원은 무제한.
+update public.consent_academies set is_unlimited = true where code = 'epl' and is_unlimited = false;
 
 create table if not exists public.consent_submissions (
   id            uuid primary key default gen_random_uuid(),
@@ -110,6 +119,9 @@ as $$
     'notice', a.notice,
     'badge', a.badge,
     'clauses', a.clauses,
+    'quota', a.quota,
+    'is_unlimited', a.is_unlimited,
+    'used', (select count(*)::int from public.consent_submissions s where s.academy_code = a.code),
     'created_at', a.created_at,
     'updated_at', a.updated_at
   );
@@ -336,7 +348,12 @@ as $$
     'retention', a.retention,
     'notice', a.notice,
     'badge', a.badge,
-    'clauses', a.clauses
+    'clauses', a.clauses,
+    'quota', a.quota,
+    'is_unlimited', a.is_unlimited,
+    'used', (select count(*)::int from public.consent_submissions s where s.academy_code = a.code),
+    'remaining', case when a.is_unlimited then null
+                      else greatest(a.quota - (select count(*)::int from public.consent_submissions s where s.academy_code = a.code), 0) end
   )
   from public.consent_academies a
   where a.code = lower(btrim(coalesce(p_code, '')));
@@ -357,9 +374,11 @@ declare
   v_agreements jsonb := coalesce(v_payload->'agreements', '[]'::jsonb);
   v_id uuid;
   v_doc text;
+  v_used int := 0;
   v_now timestamptz := now();
 begin
-  select * into a from public.consent_academies where code = lower(btrim(coalesce(p_code, '')));
+  -- 같은 학원의 동시 제출을 직렬화해 건수 차감(quota 검사)이 정확히 이뤄지게 한다.
+  select * into a from public.consent_academies where code = lower(btrim(coalesce(p_code, ''))) for update;
   if not found then raise exception '학원 코드를 확인해 주세요.'; end if;
 
   if v_student = '' then raise exception '학생 이름을 확인해 주세요.'; end if;
@@ -368,6 +387,19 @@ begin
   if v_sig not like 'data:image/png;base64,%' then raise exception '서명이 필요합니다.'; end if;
   if length(v_sig) > 1500000 then raise exception '서명 이미지가 너무 큽니다.'; end if;
   if length(v_payload::text) > 1500000 then raise exception '제출 내용이 너무 큽니다.'; end if;
+
+  -- 건수 제한: 무제한 학원이 아니면 지금까지 제출한 수가 quota 이상이면 막는다.
+  -- (무료 10건 + 충전 건수 = quota. 제출 1건 = 1건 차감)
+  if a.is_unlimited is not true then
+    select count(*)::int into v_used from public.consent_submissions where academy_code = a.code;
+    if v_used >= a.quota then
+      if a.quota <= 10 then
+        raise exception '무료 체험 10건이 모두 소진되었습니다.';
+      else
+        raise exception '사용 가능한 전자동의서 건수가 모두 소진되었습니다. 원장님께 문의해 주세요.';
+      end if;
+    end if;
+  end if;
 
   v_doc := 'CF-' || upper(a.code) || '-' ||
            to_char(v_now at time zone 'Asia/Seoul', 'YYYYMMDD') || '-' ||
@@ -512,6 +544,9 @@ begin
         'phone', a.phone,
         'email', coalesce(a.email, ''),
         'retention', a.retention,
+        'quota', a.quota,
+        'is_unlimited', a.is_unlimited,
+        'used', (select count(*) from public.consent_submissions s where s.academy_code = a.code),
         'created_at', a.created_at,
         'submissions', (select count(*) from public.consent_submissions s where s.academy_code = a.code)
       ) as x
@@ -542,6 +577,47 @@ begin
 end;
 $$;
 
+-- 본사 키 인증으로 학원의 건수(quota)를 즉시 추가한다. (건당 200원 충전 반영)
+create or replace function public.cf_owner_add_credits(p_key text, p_academy_code text, p_add int)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_hash text;
+  v_code text := lower(btrim(coalesce(p_academy_code, '')));
+  v_a public.consent_academies;
+  v_used int;
+begin
+  select v into v_hash from public.consent_owner_config where k = 'key_hash';
+  if v_hash is null or coalesce(p_key, '') = '' or crypt(p_key, v_hash) <> v_hash then
+    raise exception '관리자 키가 맞지 않습니다.';
+  end if;
+  if p_add is null or p_add < 1 or p_add > 10000 then
+    raise exception '충전 건수는 1~10,000건 사이로 입력해 주세요.';
+  end if;
+  update public.consent_academies
+     set quota = quota + p_add,
+         updated_at = now()
+   where code = v_code
+   returning * into v_a;
+  if not found then raise exception '학원을 찾을 수 없습니다.'; end if;
+  select count(*)::int into v_used from public.consent_submissions where academy_code = v_a.code;
+  return jsonb_build_object(
+    'ok', true,
+    'academy', jsonb_build_object(
+      'code', v_a.code,
+      'name', v_a.name,
+      'quota', v_a.quota,
+      'is_unlimited', v_a.is_unlimited,
+      'used', v_used,
+      'remaining', case when v_a.is_unlimited then null else greatest(v_a.quota - v_used, 0) end
+    )
+  );
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 8) 실행 권한 (함수만 anon 열기)
 -- ---------------------------------------------------------------------------
@@ -557,6 +633,7 @@ grant execute on function public.cf_admin_get(text, text, uuid) to anon, authent
 grant execute on function public.cf_admin_delete(text, text, uuid) to anon, authenticated;
 grant execute on function public.cf_owner_list(text) to anon, authenticated;
 grant execute on function public.cf_owner_delete_academy(text, text) to anon, authenticated;
+grant execute on function public.cf_owner_add_credits(text, text, int) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 9) 본사 슈퍼관리자 키 설정 — 실행할 때 실제 키로 바꿔 넣으세요.
