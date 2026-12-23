@@ -364,8 +364,8 @@ begin
   if v_parent = '' then raise exception '보호자 성함을 확인해 주세요.'; end if;
   if jsonb_typeof(v_agreements) <> 'array' then raise exception '동의 항목 형식이 올바르지 않습니다.'; end if;
   if v_sig not like 'data:image/png;base64,%' then raise exception '서명이 필요합니다.'; end if;
-  if length(v_sig) > 2000000 then raise exception '서명 이미지가 너무 큽니다.'; end if;
-  if length(v_payload::text) > 300000 then raise exception '제출 내용이 너무 큽니다.'; end if;
+  if length(v_sig) > 1500000 then raise exception '서명 이미지가 너무 큽니다.'; end if;
+  if length(v_payload::text) > 1500000 then raise exception '제출 내용이 너무 큽니다.'; end if;
 
   v_doc := 'CF-' || upper(a.code) || '-' ||
            to_char(v_now at time zone 'Asia/Seoul', 'YYYYMMDD') || '-' ||
