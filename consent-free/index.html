@@ -1341,6 +1341,7 @@ async function rpc(name, args){
   try { data = text ? JSON.parse(text) : null; } catch (e){ data = null; }
   if (!res.ok){
     const msg = (data && (data.message || data.hint || data.error_description)) || ('요청을 처리하지 못했습니다. (' + res.status + ')');
+    if (/could not find the function|PGRST202/i.test(String(msg))) throw new Error('서비스를 준비 중입니다. 잠시 후 다시 시도해 주세요.');
     throw new Error(String(msg).replace(/^ERROR:\s*/i, ''));
   }
   if (data && data.ok === false) throw new Error('요청을 처리하지 못했습니다. 다시 시도해 주세요.');
