@@ -22,7 +22,7 @@ create table if not exists public.consent_academies (
   name        text not null,
   director    text not null,
   phone       text not null,
-  email       text not null,
+  email       text default '',
   pw_hash     text not null,
   retention   text not null default '퇴원 후 1년',
   notice      text not null default '',
@@ -31,6 +31,10 @@ create table if not exists public.consent_academies (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+
+-- 가입 폼에서 이메일 입력은 제거됨(값은 항상 ''). 기존 설치에도 idempotent하게 적용.
+alter table public.consent_academies alter column email drop not null;
+alter table public.consent_academies alter column email set default '';
 
 create table if not exists public.consent_submissions (
   id            uuid primary key default gen_random_uuid(),
@@ -101,7 +105,7 @@ as $$
     'name', a.name,
     'director', a.director,
     'phone', a.phone,
-    'email', a.email,
+    'email', coalesce(a.email, ''),
     'retention', a.retention,
     'notice', a.notice,
     'badge', a.badge,
@@ -146,12 +150,13 @@ revoke all on function public.cf__need_session(text, text) from public, anon, au
 -- ---------------------------------------------------------------------------
 -- 4) 원장님 가입 · 로그인 · 세션
 -- ---------------------------------------------------------------------------
+-- p_email 은 입력란 제거로 항상 '' (기본값) — 이메일 형식 검사 없음.
 create or replace function public.cf_signup(
   p_name text,
   p_director text,
   p_phone text,
-  p_email text,
-  p_password text,
+  p_email text default '',
+  p_password text default '',
   p_code text default null,
   p_retention text default null
 ) returns jsonb
@@ -174,9 +179,6 @@ begin
   if v_director = '' then raise exception '원장님 성함을 입력해 주세요.'; end if;
   if length(regexp_replace(v_phone, '[^0-9]', '', 'g')) < 9 then
     raise exception '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)';
-  end if;
-  if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
-    raise exception '이메일 형식을 확인해 주세요.';
   end if;
   if length(coalesce(p_password, '')) < 4 then
     raise exception '비밀번호는 4자리 이상으로 정해 주세요.';
@@ -508,7 +510,7 @@ begin
         'name', a.name,
         'director', a.director,
         'phone', a.phone,
-        'email', a.email,
+        'email', coalesce(a.email, ''),
         'retention', a.retention,
         'created_at', a.created_at,
         'submissions', (select count(*) from public.consent_submissions s where s.academy_code = a.code)

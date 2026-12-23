@@ -170,6 +170,25 @@ input[type="date"]{min-height:48px;}
 .btn .arrow{font-size:13px;opacity:.8;}
 .signup-submit{margin-top:18px;}
 .signup-foot{margin-top:12px;font-size:11px;color:var(--muted);text-align:center;line-height:1.6;}
+/* 가입 폼 — 추가 설정은 접어 두어 필수 4칸만 전면에 보이게 */
+.su-more{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--off);}
+.su-more summary{
+  list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;
+  padding:11px 13px;cursor:pointer;user-select:none;border-radius:var(--radius-sm);
+  font-size:12px;font-weight:700;color:var(--navy-70);
+}
+.su-more summary::-webkit-details-marker{display:none;}
+.su-more summary::before{
+  content:"+";flex:none;width:17px;height:17px;border-radius:99px;background:var(--ice);
+  color:var(--navy);font-size:13px;font-weight:700;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.su-more[open] summary::before{content:"\2212";}
+.su-more summary:hover{color:var(--navy);}
+.su-more .su-more-s{font-size:11px;font-weight:500;color:var(--muted);}
+.su-more .su-more-body{padding:12px 13px 14px;border-top:1px solid var(--line);background:#fff;border-radius:0 0 var(--radius-sm) var(--radius-sm);}
+.su-more .su-more-body .fg .hint{margin-top:5px;}
+.signup-card .su-more + .form-err{margin-top:10px;}
 
 .side{display:grid;gap:16px;}
 .how-card h3,.login-card h3{font-size:14px;font-weight:800;letter-spacing:-.01em;}
@@ -646,7 +665,7 @@ input[type="date"]{min-height:48px;}
     <div class="landing-grid">
       <div class="card signup-card">
         <h2>원장님, 무료로 시작하기</h2>
-        <p class="sub">아래 정보만 넣으면 우리 학원 전용 동의서 링크가 만들어집니다. 광고·결제 없이 무료로 쓰세요.</p>
+        <p class="sub">학원명·성함·연락처·비밀번호 4칸만 넣으면 우리 학원 전용 동의서 링크가 만들어집니다. 광고·결제 없이 무료로 쓰세요.</p>
         <form id="signupForm" novalidate autocomplete="off">
           <div class="form-grid">
             <div class="fg">
@@ -662,27 +681,28 @@ input[type="date"]{min-height:48px;}
               <input type="tel" id="suPhone" placeholder="010-0000-0000" inputmode="tel" maxlength="20">
             </div>
             <div class="fg">
-              <label for="suEmail">이메일<span class="req">*</span></label>
-              <input type="email" id="suEmail" placeholder="예: director@academy.kr" inputmode="email" autocomplete="email" maxlength="120">
-            </div>
-            <div class="fg">
-              <label for="suPw">비밀번호 <span class="opt">4자리 이상</span></label>
+              <label for="suPw">비밀번호<span class="req">*</span> <span class="opt">4자리 이상</span></label>
               <div class="pw-row">
                 <input type="password" id="suPw" placeholder="관리자 로그인에 쓸 비밀번호" autocomplete="new-password" maxlength="100">
                 <button type="button" class="pw-toggle" id="suPwToggle" aria-label="비밀번호 보기">보기</button>
               </div>
             </div>
-            <div class="fg">
-              <label for="suCode">학원 코드 <span class="opt">선택 · 비우면 자동 생성</span></label>
-              <input type="text" id="suCode" placeholder="영문 소문자·숫자 3~20자 (예: epl01)" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false">
-              <p class="hint">동의서 링크 주소에 들어갑니다. 내 학원만의 고유 코드로 정해 주세요.</p>
-            </div>
-            <div class="fg full">
-              <label for="suRetention">개인정보 보유기간 <span class="opt">기본값 · 나중에 수정 가능</span></label>
-              <input type="text" id="suRetention" value="퇴원 후 1년" maxlength="80">
-              <p class="hint">동의서 본문과 서명본에 자동으로 들어가는 보유기간입니다. (예: 퇴원 후 1년, 재원 기간 동안)</p>
-            </div>
           </div>
+          <details class="su-more" id="suMore">
+            <summary><span class="su-more-t">학원 코드 · 개인정보 보유기간</span><span class="su-more-s">선택 · 안 바꾸면 자동으로 정해집니다</span></summary>
+            <div class="form-grid su-more-body">
+              <div class="fg">
+                <label for="suCode">학원 코드 <span class="opt">비우면 자동 생성</span></label>
+                <input type="text" id="suCode" placeholder="예: epl01" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false">
+                <p class="hint">동의서 링크 주소에 들어갑니다. 비워 두면 <b>acadXXXX</b>로 자동 생성됩니다.</p>
+              </div>
+              <div class="fg">
+                <label for="suRetention">개인정보 보유기간 <span class="opt">기본 퇴원 후 1년</span></label>
+                <input type="text" id="suRetention" value="퇴원 후 1년" maxlength="80">
+                <p class="hint">동의서 본문과 서명본에 들어갑니다. 기본값 그대로 쓰셔도 됩니다.</p>
+              </div>
+            </div>
+          </details>
           <p class="form-err" id="suErr" hidden></p>
           <button type="submit" class="btn btn-accent btn-block signup-submit" id="btnSignup">10초 만에 무료로 시작하기 <span class="arrow">→</span></button>
           <p class="signup-foot">가입 즉시 전용 링크 · QR · 관리자 페이지가 만들어집니다. 결제 정보는 받지 않습니다.</p>
@@ -1086,7 +1106,7 @@ input[type="date"]{min-height:48px;}
   <div class="owner-shell">
     <div class="owner-card" id="ownerLogin">
       <h1>본사 관리자 · 가입 원장님 목록</h1>
-      <p class="adm-login-sub">본사(EPL)만 아는 관리자 키를 넣으면 가입한 원장님 목록(학원명·원장명·연락처·이메일·가입일)을 볼 수 있습니다.</p>
+      <p class="adm-login-sub">본사(EPL)만 아는 관리자 키를 넣으면 가입한 원장님 목록(학원명·원장명·연락처·가입일)을 볼 수 있습니다.</p>
       <form class="owner-form" id="ownerForm" novalidate autocomplete="off">
         <input type="password" id="owKey" placeholder="본사 관리자 키" autocomplete="off">
         <button type="submit" class="btn btn-primary" id="owBtn">목록 보기</button>
@@ -1108,7 +1128,7 @@ input[type="date"]{min-height:48px;}
       <div class="owner-wrap">
         <table class="owner-table" id="owTable">
           <thead>
-            <tr><th>학원명</th><th>학원 코드</th><th>원장님</th><th>연락처</th><th>이메일</th><th>가입일</th><th class="num">제출</th><th></th></tr>
+            <tr><th>학원명</th><th>학원 코드</th><th>원장님</th><th>연락처</th><th>가입일</th><th class="num">제출</th><th></th></tr>
           </thead>
           <tbody id="owBody"></tbody>
         </table>
@@ -1496,16 +1516,16 @@ function bindLandingOnce(){
     const name = $('#suName').value.trim();
     const director = $('#suDirector').value.trim();
     const phone = $('#suPhone').value.trim();
-    const email = $('#suEmail').value.trim();
     const pw = $('#suPw').value;
-    const code = $('#suCode').value.trim().toLowerCase();
-    const retention = $('#suRetention').value.trim();
+    const codeEl = $('#suCode');
+    const code = codeEl ? codeEl.value.trim().toLowerCase() : '';
+    const retEl = $('#suRetention');
+    const retention = retEl ? retEl.value.trim() : '';
 
     const fail = msg => { errEl.textContent = msg; errEl.hidden = false; };
     if (!name) return fail('학원명을 입력해 주세요.');
     if (!director) return fail('원장님 성함을 입력해 주세요.');
     if (phone.replace(/[^0-9]/g, '').length < 9) return fail('연락처를 정확히 입력해 주세요. (예: 010-1234-5678)');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('이메일 형식을 확인해 주세요.');
     if (pw.length < 4) return fail('비밀번호는 4자리 이상으로 정해 주세요.');
     if (code && !/^[a-z0-9]{3,20}$/.test(code)) return fail('학원 코드는 영문 소문자와 숫자 3~20자로 만들어 주세요. (예: epl01)');
 
@@ -1513,7 +1533,7 @@ function bindLandingOnce(){
     btn.innerHTML = '가입 중…';
     try {
       const r = await rpc('cf_signup', {
-        p_name: name, p_director: director, p_phone: phone, p_email: email,
+        p_name: name, p_director: director, p_phone: phone, p_email: '',
         p_password: pw, p_code: code || null, p_retention: retention || null
       });
       const acad = r && r.academy;
@@ -2607,7 +2627,6 @@ function renderOwnerList(list){
       '<td>' + esc(a.code) + '</td>' +
       '<td>' + esc(a.director) + '</td>' +
       '<td>' + esc(a.phone) + '</td>' +
-      '<td>' + esc(a.email) + '</td>' +
       '<td>' + esc(formatKoDate(a.created_at)) + '</td>' +
       '<td class="num">' + esc(String(a.submissions == null ? 0 : a.submissions)) + '</td>' +
       '<td><button type="button" class="btn-mini danger" data-del="' + esc(a.code) + '" data-name="' + esc(a.name) + '">삭제</button></td>' +
