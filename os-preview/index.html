@@ -2408,8 +2408,9 @@ const fcMonthIdx=(today,iso)=>(Number(iso.slice(0,4))-Number(today.slice(0,4)))*
 const fcWeekLabel=iso=>Number(iso.slice(5,7))+'월 '+Math.ceil(Number(iso.slice(8,10))/7)+'주';
 // 재원생(ACTIVE)의 진행 중 트랙마다 끝나는 예상일과 다음 교재를 구한다.
 // bucket: m0 이번 달 · m1 다음 달 · m2 그다음 달 · later 그 뒤 · end 과정 끝 · unknown 진도 기록 없음 · have 이미 지급/진행
+const fcReturning=(s,today)=>s.status==='PAUSED'&&(S.status_plans||[]).some(p=>p.student_id===s.id&&p.type==='PAUSE'&&p.to&&p.to>today);
 function forecastRows(today,loc,tch){today=today||todayISO();const rows=[];
-  for(const s of S.students){if(s.status!=='ACTIVE'||(loc&&s.location_id!==loc)||(tch&&s.homeroom_teacher_id!==tch))continue;
+  for(const s of S.students){if(!(s.status==='ACTIVE'||fcReturning(s,today))||(loc&&s.location_id!==loc)||(tch&&s.homeroom_teacher_id!==tch))continue;
     for(const t of activeTracks(s.id)){const b=bookOf(t);if(!b)continue;rows.push({s,t,b,rem:remainingUnits(t),pace:fcPace(t,today),peer:false});}}
   // 기록 부족 → 같은 교재 학생들의 중간값 (전체 재원생 기준), 없으면 같은 영역 중간값
   const own={},ownCat={};for(const s of S.students){if(s.status!=='ACTIVE')continue;for(const t of activeTracks(s.id)){const b=bookOf(t);if(!b)continue;const p=fcPace(t,today);if(p==null)continue;(own[b.id]=own[b.id]||[]).push(p);(ownCat[b.category]=ownCat[b.category]||[]).push(p);}}
@@ -2419,9 +2420,12 @@ function forecastRows(today,loc,tch){today=today||todayISO();const rows=[];
     r.end=r.weeks==null||!isFinite(r.weeks)?null:addDays(today,Math.ceil(r.weeks*7));
     r.next=nextBookOf(r.b);if(r.next&&r.next.id===r.b.id)r.next=null;
     // 휴원·퇴원 예정: 퇴원일 이후에 필요하면 뺀다 · 휴원은 그 기간만큼 늦춘다 (복귀일 미정이면 뺀다)
-    const pls=(S.status_plans||[]).filter(p=>p.student_id===r.s.id);const out=pls.find(p=>p.type==='WITHDRAW'),pz=pls.find(p=>p.type==='PAUSE');r.plan=null;
-    if(pz&&(r.end==null||r.end>=pz.from)){r.plan=pz;if(pz.to&&r.end){const st=pz.from>today?pz.from:today;if(pz.to>st)r.end=addDays(r.end,fcDays(st,pz.to));}else if(!pz.to)r.cut=true;}
-    if(out&&(r.end==null||r.end>=out.from)){r.plan=out;r.cut=true;}
+    // 휴원 기간: 시작이 끝나는 날보다 앞이면 그 기간만큼 늦춘다(여러 번이면 차례로) · 복귀일 미정이면 뺀다 · 퇴원일 이후 필요분은 뺀다
+    const pls=(S.status_plans||[]).filter(p=>p.student_id===r.s.id);r.plan=null;r.cut=false;r.paused=0;
+    for(const pz of pls.filter(p=>p.type==='PAUSE').sort((a,c)=>String(a.from).localeCompare(String(c.from)))){
+      if(pz.to&&pz.to<=today)continue;const st=pz.from>today?pz.from:today;if(r.end!=null&&r.end<st)continue;
+      r.plan=pz;if(!pz.to){r.cut=true;break;}if(r.end){const d=fcDays(st,pz.to);r.end=addDays(r.end,d);r.paused+=d;}}
+    const out=pls.find(p=>p.type==='WITHDRAW');if(out&&(r.end==null||r.end>=out.from)){r.plan=out;r.cut=true;}
     const mi=r.weeks===Infinity?99:r.end?fcMonthIdx(today,r.end):null;
     if(r.cut)r.bucket='plan';
     else if(!r.next)r.bucket=(mi==null||mi<=2)?'end':'later';
@@ -2445,7 +2449,7 @@ function viewForecast(q,loc,tch){const today=todayISO();const fm=FC_TABS.some(x=
   const btns='<div class="bar" style="margin-bottom:8px;flex-wrap:wrap">'+FC_TABS.map(([k,l])=>'<a class="btn s'+(k===fm?' p':'')+'" style="white-space:nowrap" href="'+base+'&fm='+k+'">'+l+(k==='end'?'':' ('+fcMonthName(today,k)+')')+' '+cnt(k)+'</a>').join(' ')+'<span class="sp"></span>'+(gs.length?'<button class="btn" data-act="fcCopy" data-fm="'+fm+'" data-loc="'+loc+'" data-tch="'+tch+'">주문 목록 복사</button>':'')+'</div>';
   const end=fm==='end';
   const tbl=gs.length?'<div class="tw"><table class="t"><thead><tr><th>'+(end?'지금 교재 (다음 교재 없음)':'교재')+'</th><th>'+(end?'학생':'권수')+'</th>'+(end?'':'<th>담당 재고</th><th>부족</th>')+'</tr></thead><tbody>'+gs.map((x,i)=>{
-    const det=x.items.map(r=>'<span class="chip" style="white-space:nowrap"><a href="#/student/'+r.s.id+'"><b>'+h(r.s.name)+'</b></a> '+(r.rem===0?'지금':r.end?fcWeekLabel(r.end):'—')+(r.plan?' '+badge('b-warn',(r.plan.type==='WITHDRAW'?'퇴원':'휴원')+' 예정 '+fcWeekLabel(r.plan.from)+(r.plan.to?'~'+fcWeekLabel(r.plan.to):'')):'')+(r.peer?' <span class="note" title="최근 8주 기록이 부족해 같은 '+(r.peer==='book'?'교재':'영역')+' 학생들의 중간값으로 계산">중간값</span>':'')+(end?'':' <span class="note">'+h(r.b.book_name)+' 남은 '+r.rem+'</span>')+'</span>').join(' ');
+    const det=x.items.map(r=>'<span class="chip" style="white-space:nowrap"><a href="#/student/'+r.s.id+'"><b>'+h(r.s.name)+'</b></a> '+(r.rem===0?'지금':r.end?fcWeekLabel(r.end):'—')+(r.s.status==='PAUSED'?' '+badge('b-muted','휴원 중'):'')+(r.plan?' '+badge('b-warn',(r.plan.type==='WITHDRAW'?'퇴원':'휴원')+' 예정 '+fcWeekLabel(r.plan.from)+(r.plan.to?'~'+fcWeekLabel(r.plan.to):'')):'')+(r.peer?' <span class="note" title="최근 8주 기록이 부족해 같은 '+(r.peer==='book'?'교재':'영역')+' 학생들의 중간값으로 계산">중간값</span>':'')+(end?'':' <span class="note">'+h(r.b.book_name)+' 남은 '+r.rem+'</span>')+'</span>').join(' ');
     return '<tr data-act="fcToggle" data-i="'+i+'" style="cursor:pointer"><td style="white-space:nowrap"><b>'+h(x.b.book_name)+'</b> <span class="note">▾ '+CAT_S[x.b.category]+'</span></td><td style="white-space:nowrap">'+x.qty+(end?'명':'권')+'</td>'+(end?'':'<td style="white-space:nowrap">'+(x.stock>0?badge('b-good',x.stock+'권'):badge('b-muted','없음'))+'</td><td style="white-space:nowrap">'+(x.short>0?badge('b-bad',x.short+'권'):badge('b-good','충분'))+'</td>')+'</tr><tr id="fcd_'+i+'" hidden><td colspan="'+(end?2:4)+'" style="background:var(--surface-2)">'+det+(end?'<div class="note" style="margin-top:6px">다음 교재가 정해지지 않았습니다. 커리큘럼에서 다음 교재를 지정하거나 학생별로 정해 주세요.</div>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">'+(end?'곧 과정이 끝나는 학생이 없습니다.':'이 달에 새로 필요한 교재가 없습니다.')+'</div>';
   const unk=rows.filter(r=>r.bucket==='unknown');const peer=rows.filter(r=>r.peer&&r.bucket!=='have').length;
   return btns+tbl+'<p class="note">남은 Unit과 최근 8주 진도로 계산한 예상입니다. 재원생만 · 이미 지급한 교재와 휴원·퇴원 예정은 뺐습니다 · 줄을 누르면 학생이 보입니다.'+(peer?' 기록이 부족한 '+peer+'건은 같은 교재 학생들의 중간값으로 계산했습니다.':'')+'</p>'+
@@ -4042,20 +4046,31 @@ function statusCard(s){let dir=false;try{dir=isDirector();}catch(e){}const me=cu
   const now=ST_L[s.status]||ST_L.ACTIVE;const since=s.status==='PAUSED'?(s.pause_from||''):s.status==='WITHDRAWN'?(s.withdrawn_at||''):'';
   const pls=plansOf(s.id);
   return step('🚪','휴원 · 퇴원','',
-    pls.map(p=>'<div class="sm-kv" style="background:var(--warn-soft);padding:4px 6px;border-radius:6px"><span>'+badge(p.type==='WITHDRAW'?'b-bad':'b-warn',PLAN_L[p.type])+' <b>'+esc(p.from)+'</b>'+(p.type==='PAUSE'?(p.to?' ~ '+esc(p.to)+' 복귀':' · 복귀일 미정'):'')+(p.note?' <span class="note">'+esc(p.note)+'</span>':'')+(p.from<=todayISO()?' '+badge('b-bad','날짜 지남 · 상태 처리 필요'):'')+'</span><span><button class="btn s d" data-act="planDel" data-id="'+p.id+'">예정 취소</button></span></div>').join('')+
+    pls.map(p=>{const due=p.type==='WITHDRAW'?(s.status!=='WITHDRAWN'&&p.from<=todayISO()):(s.status==='ACTIVE'&&p.from<=todayISO()&&(!p.to||p.to>todayISO()));
+      return '<div class="sm-kv" style="background:var(--warn-soft);padding:6px;border-radius:6px;flex-wrap:wrap;gap:6px"><span style="white-space:nowrap">'+badge(p.type==='WITHDRAW'?'b-bad':'b-warn',PLAN_L[p.type])+' <input type="date" id="pf_'+p.id+'" value="'+esc(p.from)+'">'+(p.type==='PAUSE'?' ~ <input type="date" id="pt_'+p.id+'" value="'+esc(p.to||'')+'" title="복귀 예정일 (비우면 미정)"> 복귀':'')+(p.note?' <span class="note">'+esc(p.note)+'</span>':'')+(due?' '+badge('b-bad','날짜 지남 · 상태 처리 필요'):'')+'</span><span style="white-space:nowrap"><button class="btn s" data-act="planSave" data-id="'+p.id+'">기간 저장</button> <button class="btn s d" data-act="planDel" data-id="'+p.id+'">취소</button></span></div>';}).join('')+
     '<div class="sm-kv"><span>지금 상태</span><span>'+badge(now[1],now[0])+(since?' <span class="note">'+esc(since)+'부터</span>':'')+(s.status==='WITHDRAWN'&&s.withdraw_reason?' <span class="note">'+esc(s.withdraw_reason)+'</span>':'')+'</span></div>'+
     evs.map(e=>'<div class="sm-kv"><span><span class="note">'+esc(e.date)+'</span> '+esc(EVENT_TYPES[e.type])+' · '+esc(e.note)+'</span><span>'+(e.status==='DONE'?badge('b-good','결정됨'):badge('b-warn','원장 결정 대기'))+'</span></div>').join('')+
     '<div class="row" style="margin-top:12px;border-top:1px solid var(--line-2);padding-top:12px"><label class="f">종류<select id="ev_type"><option value="PAUSE">휴원</option><option value="WITHDRAW">퇴원</option></select></label><label class="f">날짜<input type="date" id="ev_date" value="'+todayISO()+'"></label><label class="f">사유 분류<select id="sm_cat"><option value="">— 선택 —</option>'+OUT_CATS.map(c=>'<option>'+c[0]+'</option>').join('')+'</select></label><label class="f" style="flex:1;min-width:200px">사유 한 줄<input type="text" id="ev_note" style="width:100%" placeholder="예: 1월 한 달 해외 체류, 2월 복귀 예정"></label><label class="f">복귀 예정일 (휴원)<input type="date" id="ev_to"></label><input type="hidden" id="ev_teacher" value="'+esc(me?me.id:(s.homeroom_teacher_id||''))+'">'+
-    (dir?'<button class="btn p" data-act="smStatus" data-id="'+s.id+'">바로 처리</button>'+(s.status!=='ACTIVE'?'<button class="btn" data-act="smStatus" data-id="'+s.id+'" data-st="ACTIVE">재원으로 되돌리기</button>':''):'<button class="btn p" data-act="smAsk" data-id="'+s.id+'">원장님께 요청</button>')+(s.status==='ACTIVE'?'<button class="btn" data-act="planAdd" data-id="'+s.id+'">예정으로만 등록</button>':'')+'</div>'+
-    '<p class="note" style="margin:8px 0 0">'+(dir?'원장님은 바로 상태가 바뀝니다.':'요청하면 원장님 결정함으로 가고, 승인되면 상태가 바뀝니다.')+' <b>예정으로만 등록</b>은 지금 상태를 바꾸지 않고, 교재 주문 예측에서만 그 날짜부터 뺍니다.</p>');}
+    (dir?'<button class="btn p" data-act="smStatus" data-id="'+s.id+'">바로 처리</button>'+(s.status!=='ACTIVE'?'<button class="btn" data-act="smStatus" data-id="'+s.id+'" data-st="ACTIVE">재원으로 되돌리기</button>':''):'<button class="btn p" data-act="smAsk" data-id="'+s.id+'">원장님께 요청</button>')+(s.status==='ACTIVE'?'<button class="btn" data-act="planAdd" data-id="'+s.id+'">예정으로만 등록</button>':s.status==='PAUSED'?'<button class="btn" data-act="planAdd" data-id="'+s.id+'" data-paused="1">복귀 예정일 저장</button>':'')+'</div>'+
+    '<p class="note" style="margin:8px 0 0">'+(dir?'원장님은 바로 상태가 바뀝니다.':'요청하면 원장님 결정함으로 가고, 승인되면 상태가 바뀝니다.')+' <b>예정으로만 등록</b>은 지금 상태를 바꾸지 않고 교재 주문 예측에만 반영합니다. 휴원은 기간을 여러 번 넣을 수 있고(예: 겨울·여름), 그 기간만큼 교재가 늦게 필요해집니다. 휴원 중인 학생은 복귀 예정일을 넣으면 그날부터 다시 예측에 들어갑니다.</p>');}
 // 휴원·퇴원 예정 (S.status_plans · 학생 상태는 바꾸지 않음)
 const PLAN_L={PAUSE:'휴원 예정',WITHDRAW:'퇴원 예정'};
 function plansOf(sid){return (S.status_plans||[]).filter(p=>p.student_id===sid).sort((a,b)=>String(a.from).localeCompare(String(b.from)));}
-ACT.planAdd=function(b){const s=studentOf(b.dataset.id);if(!s)return;const type=el('ev_type').value==='WITHDRAW'?'WITHDRAW':'PAUSE';const from=el('ev_date').value;const to=type==='PAUSE'&&el('ev_to')?el('ev_to').value:'';const note=(el('ev_note').value||'').trim();
-  if(!from){toast('예정 날짜를 넣어 주세요.');return;}if(to&&to<=from){toast('복귀 예정일은 휴원 날짜보다 뒤여야 합니다.');return;}
-  if(!Array.isArray(S.status_plans))S.status_plans=[];S.status_plans=S.status_plans.filter(p=>!(p.student_id===s.id&&p.type===type));
-  const me=currentUser();S.status_plans.push({id:uid('pl'),student_id:s.id,type,from,to:to||null,note:type==='WITHDRAW'?withCat(note):note,created_at:todayISO(),created_by:me?me.id:null});
-  persist();toast(s.name+' · '+PLAN_L[type]+' '+from+' 등록 (상태는 그대로)');render();};
+ACT.planAdd=function(b){const s=studentOf(b.dataset.id);if(!s)return;const paused=!!b.dataset.paused;
+  const type=paused?'PAUSE':(el('ev_type').value==='WITHDRAW'?'WITHDRAW':'PAUSE');const from=paused?(s.pause_from||todayISO()):el('ev_date').value;const to=type==='PAUSE'&&el('ev_to')?el('ev_to').value:'';const note=(el('ev_note').value||'').trim();
+  if(!from){toast('날짜를 넣어 주세요.');return;}if(paused&&!to){toast('복귀 예정일을 넣어 주세요.');el('ev_to').focus();return;}if(to&&to<=from){toast('복귀 예정일은 휴원 시작일('+from+')보다 뒤여야 합니다.');return;}
+  if(!Array.isArray(S.status_plans))S.status_plans=[];
+  const mine=S.status_plans.filter(p=>p.student_id===s.id);
+  if(type==='PAUSE'){const ov=mine.find(p=>p.type==='PAUSE'&&p.from!==from&&(p.to||'9999')>from&&(to||'9999')>p.from);if(ov){toast('이미 등록된 휴원 기간('+ov.from+(ov.to?'~'+ov.to:'')+')과 겹칩니다. 그 줄을 고쳐 주세요.');return;}}
+  const same=mine.find(p=>p.type===type&&(type==='WITHDRAW'||p.from===from));
+  const me=currentUser();
+  if(same){same.from=from;same.to=to||null;if(note)same.note=type==='WITHDRAW'?withCat(note):note;same.updated_at=todayISO();}
+  else S.status_plans.push({id:uid('pl'),student_id:s.id,type,from,to:to||null,note:type==='WITHDRAW'?withCat(note):note,created_at:todayISO(),created_by:me?me.id:null});
+  persist();toast(s.name+' · '+PLAN_L[type]+' '+from+(to?'~'+to:'')+' 저장 (상태는 그대로)');render();};
+ACT.planSave=function(b){const p=(S.status_plans||[]).find(x=>x.id===b.dataset.id);if(!p)return;const f=el('pf_'+p.id),t=el('pt_'+p.id);const from=f?f.value:p.from,to=t?t.value:'';
+  if(!from){toast('시작 날짜를 넣어 주세요.');return;}if(to&&to<=from){toast('복귀 예정일은 시작일보다 뒤여야 합니다.');return;}
+  if(p.type==='PAUSE'){const ov=S.status_plans.find(x=>x.id!==p.id&&x.student_id===p.student_id&&x.type==='PAUSE'&&(x.to||'9999')>from&&(to||'9999')>x.from);if(ov){toast('다른 휴원 기간('+ov.from+(ov.to?'~'+ov.to:'')+')과 겹칩니다.');return;}}
+  p.from=from;if(p.type==='PAUSE')p.to=to||null;p.updated_at=todayISO();persist();toast('기간 저장됨 · '+from+(p.type==='PAUSE'?' ~ '+(to||'미정'):''));render();};
 ACT.planDel=function(b){const p=(S.status_plans||[]).find(x=>x.id===b.dataset.id);if(!p)return;S.status_plans=S.status_plans.filter(x=>x.id!==p.id);persist();toast('예정 취소됨');render();};
 // 사건 기록: 실수로 누른 결석·문의 등을 여기서 바로 지울 수 있다.
 function eventCard(s){const evs=S.events.filter(e=>e.student_id===s.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8);
