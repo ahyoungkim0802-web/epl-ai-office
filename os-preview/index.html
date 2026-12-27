@@ -765,7 +765,7 @@ async function cloudBoot(){if(!cloudAuthed())return;cloudSetStatus('연결 중�
     if(cloudNewerThanMe(cur))return;
     if(cur&&cur.data){const o=migrate(cur.data);if(o){for(const k of ['issues','stock'])if(!Array.isArray(o[k]))o[k]=[];
       if(unsynced){try{if(!syncLoadTouch()){SYNC_BASE=syncBaseOf(S);syncMarkAllChanged();}}catch(e){}S=mergeStates(o,S);try{SYNC_BASE=syncBaseOf(S);}catch(e){}CLOUD_VER=cur.version||1;cacheState();cloudSetStatus('올리지 못한 기록 합치는 중…','b-warn');fillMissingNotices();applyTheme();try{if(!uiBusyEditing())render();}catch(e){}await cloudPush(false);}
-      else{S=o;cacheState();CLOUD_VER=cur.version||1;try{syncSetBase(S);}catch(e){}cloudSetStatus('동기화됨 · v'+CLOUD_VER,'b-good');fillMissingNotices();applyTheme();try{if(!uiBusyEditing())render();}catch(e){}}}}
+      else{S=o;cacheState();CLOUD_VER=cur.version||1;try{syncSetBase(S);}catch(e){}cloudSetStatus('동기화됨 · v'+CLOUD_VER,'b-good');fillMissingNotices();applyTheme();try{if(!uiBusyEditing())render();}catch(e){}gradeAutoPromote();}}}
     else{await cloudPush(false);}
     cloudStartPolling();}
   catch(e){console.error(e);if(!cloudAuthed())return;cloudSetStatus('⚠ 서버 연결 안 됨 · 이 기기에만 저장 (재시도 중)','b-bad');setTimeout(cloudBoot,20000);}}
@@ -788,7 +788,7 @@ async function cloudPoll(){if(!cloudAuthed()||CLOUD_BUSY||CLOUD_STALE)return;if(
   const cur=await cloudPull();if(cloudNewerThanMe(cur))return;
   if(cur&&cur.data){const o=migrate(cur.data);if(o){
     if(uiBusyEditing()){CLOUD_DEFERRED=true;cloudSetStatus('다른 기기 변경 v'+ver+' · 저장 후 반영','b-warn');return;}
-    S=o;cacheState();CLOUD_VER=cur.version;try{syncSetBase(S);}catch(e){}CLOUD_DEFERRED=false;cloudSetStatus('동기화됨 · v'+CLOUD_VER+' ('+(cur.updated_by||'')+')','b-good');render();}}}
+    S=o;cacheState();CLOUD_VER=cur.version;try{syncSetBase(S);}catch(e){}CLOUD_DEFERRED=false;cloudSetStatus('동기화됨 · v'+CLOUD_VER+' ('+(cur.updated_by||'')+')','b-good');render();gradeAutoPromote();}}}
   }catch(e){}}
 function resetToSeed(){const an=academyName();S=seed();if(an&&an!==ACADEMY_FALLBACK)S.meta.academy_name=an;if(mwAuth()){const t=syncTeacherFromAuth(mwAuth());if(t){try{localStorage.setItem('epl_user',t.id);localStorage.setItem('epl_role',t.role==='DIRECTOR'?'DIRECTOR':'TEACHER');}catch(e){}}}persist();}
 // ----- 몬스터월드 계정 ↔ OS 선생님 연결 (허브 로그인 1번) -----
@@ -1632,13 +1632,13 @@ function studentForm(s,pre){
   (pre?'<input type="hidden" id="sf_from" value="'+h(pre.id)+'">':'')+'</div><div class="row" style="margin-top:10px">'+scheduleForm(s)+'</div>'+(s?'':'<div class="row" style="margin-top:10px;border-top:1px solid var(--line-2);padding-top:10px">'+CATS.map(bookPick).join('')+'</div><p class="note" style="margin:6px 0 0">노션의 리딩·문법·라이팅·단어 교재 칸과 같습니다. 지금 할 Unit = 다음 등원 때 진행할 Unit. 나중에 바꿀 수 있습니다.</p>')+'';
 }
 function viewStudents(q){
-  const rows=S.students.slice().sort((a,b)=>(a.status===b.status?0:a.status==='ACTIVE'?-1:1)||a.name.localeCompare(b.name,'ko'));
+  const SO={ACTIVE:0,PAUSED:1,WITHDRAWN:2};const rows=S.students.slice().sort((a,b)=>(SO[a.status||'ACTIVE']-SO[b.status||'ACTIVE'])||byName(a,b));
   const cell=(s)=>{const trs=activeTracks(s.id);if(!trs.length)return '<span class="note">미설정</span>';const def=defaultTrack(s);return trs.map(t=>{const b=bookOf(t);return '<div>'+(def&&t.id===def.id?'★ ':'')+h(b.book_name)+' '+(t.next_unit_id?'<b>'+h(unitShort(b,t.next_unit_id))+'</b>':trackBadge(t))+(t.delivery_mode==='HOME'?' <span class="note">'+(t.category==='VOCAB'?'온라인':'숙제')+'</span>':'')+'</div>';}).join('');};
   return '<h1>학생</h1><p class="sub">이름을 클릭하면 현재 상태가 바로 보입니다. ★ = 오늘 교재 기본값.</p>'+
-  '<div class="bar"><span class="sp"></span><a class="btn p" href="#/students?add=1">+ 학생 추가</a></div>'+
+  '<div class="bar">'+stuSearchBox()+' <span class="note" id="stuQn"></span><span class="sp"></span><a class="btn p" href="#/students?add=1">+ 학생 추가</a></div>'+
   (q.add?'<div class="panel"><h2>학생 추가</h2>'+(()=>{const pre=q.from?byId(PROS(),q.from):null;return (pre?'<p class="note" style="margin:0 0 8px">📋 상담 차트 <b>'+h(pre.name)+'</b>의 정보를 가져왔습니다. 시간표와 교재만 정하면 등록이 끝납니다.</p>':'')+studentForm(null,pre);})()+'<div class="bar" style="margin-top:12px"><button class="btn p" data-act="addStudent">추가하고 교재 설정하기</button><a class="btn" href="#/students">취소</a></div></div>':'')+
   '<div class="panel tw"><table class="t"><thead><tr><th>이름</th><th>지점</th><th>AR</th><th>담임</th><th>진행 중인 교재 · 다음 Unit</th><th>Alert</th><th>상태</th><th></th></tr></thead><tbody>'+
-  rows.map(s=>{const al=openAlertsOf(s.id).length;return '<tr><td><a href="#/student/'+s.id+'"><b>'+h(s.name)+'</b></a></td><td>'+h(nameOf(S.locations,s.location_id))+'</td><td>'+h(s.ar_level)+'</td><td>'+h(nameOf(S.teachers,s.homeroom_teacher_id))+'</td><td>'+cell(s)+'</td><td>'+(al?badge('b-bad',al):'')+'</td><td>'+({ACTIVE:'재원',PAUSED:'휴원',WITHDRAWN:'퇴원'}[s.status]||h(s.status))+'</td><td style="white-space:nowrap"><a href="#/map/'+s.id+'">맵</a> · <a href="#/chart/'+s.id+'">차트</a></td></tr>';}).join('')+
+  rows.map(s=>{const al=openAlertsOf(s.id).length;return '<tr data-nk="'+h(nameKey(s.name))+'"><td style="white-space:nowrap"><a href="#/student/'+s.id+'"><b>'+h(s.name)+'</b></a></td><td>'+h(nameOf(S.locations,s.location_id))+'</td><td>'+h(s.ar_level)+'</td><td>'+h(nameOf(S.teachers,s.homeroom_teacher_id))+'</td><td>'+cell(s)+'</td><td>'+(al?badge('b-bad',al):'')+'</td><td>'+({ACTIVE:'재원',PAUSED:'휴원',WITHDRAWN:'퇴원'}[s.status]||h(s.status))+'</td><td style="white-space:nowrap"><a href="#/map/'+s.id+'">맵</a> · <a href="#/chart/'+s.id+'">차트</a></td></tr>';}).join('')+
   '</tbody></table></div>';
 }
 
@@ -2042,7 +2042,7 @@ const RULE_FIELDS=[
 function viewAdmin(q){
   if(!isDirector())return roleGate();
   const R=S.rules;
-  return '<h1>Admin Rules</h1><p class="sub">기준값은 전부 여기서 바뀝니다. 로직은 이 값만 읽습니다.</p>'+
+  return '<h1>Admin Rules</h1><p class="sub">기준값은 전부 여기서 바뀝니다. 로직은 이 값만 읽습니다.</p>'+gradePanel()+
   '<div class="grid g2"><div class="panel"><h2>판정·예외 기준</h2><table class="t"><tbody>'+RULE_FIELDS.map(([code,label,key,desc,def])=>'<tr><td>'+(label?'<b>'+label+'</b><div class="note">'+code+'</div>':'')+'</td><td>'+desc+'</td><td><input type="number" step="any" class="rule" data-code="'+code+'" data-key="'+key+'" value="'+h((R[code]||{})[key]!=null?R[code][key]:def)+'"></td></tr>').join('')+
   '<tr><td><b>CHECK 구간 처리</b><div class="note">VOCAB_CHECK_MODE</div></td><td>80~89%일 때</td><td><select class="rule" data-code="VOCAB_CHECK_MODE" data-key="mode"><option value="ADVANCE"'+(R.VOCAB_CHECK_MODE.mode!=='REPEAT'?' selected':'')+'>다음 Unit 진행 + CHECK 표시</option><option value="REPEAT"'+(R.VOCAB_CHECK_MODE.mode==='REPEAT'?' selected':'')+'>같은 Unit 재시험</option></select></td></tr>'+
   '</tbody></table><div class="bar" style="margin-top:12px"><button class="btn p" data-act="saveRules">기준 저장</button></div></div>'+
@@ -2392,6 +2392,39 @@ function issueBook(sid,bookId,teacherId,status,qty,price,date,note){const s=stud
   else{if(teacherId)it.teacher_id=teacherId;it.date=date||it.date;it.qty=Math.max(1,num(qty,it.qty));if(price!=null&&price!=='')it.price=num(price);if(note)it.note=note;}
   if(status!=='PLANNED'&&it.status==='PLANNED'){const holder=it.teacher_id||'';const cur=stockOf(bookId,holder);if(cur>0||S.stock.some(x=>x.book_id===bookId&&(x.teacher_id||'')===holder))setStock(bookId,holder,cur-it.qty);}
   it.status=status||'PLANNED';return it;}
+// --- 학년 자동 올리기: 해가 바뀌면(기본 1월) 한 번, 퇴원생 제외 모든 학생 한 학년씩. 되돌리기 기록은 S.meta.grade_promote_log ---
+const GRADE_BASE_YEAR=2026; // 지금 OS의 학년은 2026년 기준으로 입력됨
+function nextGrade(g){const t=String(g||'').trim();let m;
+  if(!t)return null;
+  if((m=/^(?:초등?\s*)?([1-6])\s*학(?:년)?$/.exec(t))||(m=/^초\s*([1-6])$/.exec(t))){const n=+m[1];const elem=/^초/.test(t);if(n<6)return elem&&/^초\s*\d$/.test(t)?'초'+(n+1):(n+1)+'학년';return '중1';}
+  if((m=/^중(?:학교)?\s*([1-3])(?:\s*학년)?$/.exec(t))){const n=+m[1];return n<3?'중'+(n+1):'고1';}
+  if((m=/^고(?:등학교)?\s*([1-3])(?:\s*학년)?$/.exec(t))){const n=+m[1];return n<3?'고'+(n+1):null;}
+  if((m=/^([5-7])\s*세$/.exec(t))){const n=+m[1];return n<7?(n+1)+'세':'1학년';}
+  return null;}
+function gradePromoteDue(today){today=today||todayISO();const y=+today.slice(0,4),mo=+today.slice(5,7);const pm=num(S.meta.grade_promote_month,1);const last=num(S.meta.grade_promoted_year,GRADE_BASE_YEAR);const target=mo>=pm?y:y-1;return target>last?{from:last,to:target,times:target-last}:null;}
+function gradePromotePlan(times){const out=[];for(const s of S.students){if(s.status==='WITHDRAWN')continue;let g=s.grade,ok=true;for(let i=0;i<times;i++){const n=nextGrade(g);if(n==null){ok=false;break;}g=n;}out.push({s,from:s.grade||'',to:ok?g:null});}return out;}
+function gradePromoteRun(by){const due=gradePromoteDue();if(!due)return null;const plan=gradePromotePlan(due.times);const changes=[];
+  for(const x of plan){if(x.to!=null&&x.to!==x.from){x.s.grade=x.to;changes.push([x.s.id,x.from,x.to]);}}
+  S.meta.grade_promoted_year=due.to;S.meta.grade_promote_log={year:due.to,at:new Date().toISOString(),by:by||'자동',changes,skipped:plan.filter(x=>x.to==null).map(x=>[x.s.id,x.from])};
+  persist();return S.meta.grade_promote_log;}
+function gradePromoteUndo(){const L=S.meta.grade_promote_log;if(!L)return 0;let n=0;for(const [id,from,to] of L.changes){const s=studentOf(id);if(s&&s.grade===to){s.grade=from;n++;}}S.meta.grade_promoted_year=L.year-1;S.meta.grade_promote_log=null;persist();return n;}
+// 서버에서 막 받은(깨끗한) 상태에서만 자동 실행 → 여러 기기에서 두 번 올라가지 않게
+function gradeAutoPromote(){try{if(!S||!gradePromoteDue())return;const L=gradePromoteRun('자동');if(L){toast('새해 학년 올리기 완료 · '+L.changes.length+'명 (설정에서 되돌릴 수 있음)');try{if(!uiBusyEditing())render();}catch(e){}}}catch(e){console.error('gradeAutoPromote',e);}}
+function gradePanel(){const due=gradePromoteDue();const L=S.meta.grade_promote_log;const pm=num(S.meta.grade_promote_month,1);const prev=gradePromotePlan(1).filter(x=>x.from);
+  const sample=prev.slice(0,0);const cnt={};for(const x of prev){const k=(x.from||'')+' → '+(x.to==null?'그대로':x.to);cnt[k]=(cnt[k]||0)+1;}
+  return '<div class="panel"><h2>학년 자동 올리기</h2><p class="note" style="margin-top:0">매년 <select id="gp_month">'+[1,2,3].map(m=>'<option value="'+m+'"'+(m===pm?' selected':'')+'>'+m+'월 1일</option>').join('')+'</select> 이후 처음 OS를 열 때 퇴원생을 뺀 모든 학생의 학년을 한 칸씩 올립니다 (6학년 → 중1, 중3 → 고1). 마지막으로 올린 해: <b>'+num(S.meta.grade_promoted_year,GRADE_BASE_YEAR)+'년</b>'+(due?' · <b style="color:var(--bad)">지금 올릴 차례</b>':'')+'</p>'+
+  '<div class="tw"><table class="t"><thead><tr><th>지금 학년</th><th>다음 학년</th><th>학생 수</th></tr></thead><tbody>'+Object.entries(cnt).sort().map(([k,n])=>{const [a,b]=k.split(' → ');return '<tr><td style="white-space:nowrap">'+h(a)+'</td><td style="white-space:nowrap">'+(b==='그대로'?badge('b-warn','그대로 (고3·형식 모름)'):h(b))+'</td><td>'+n+'명</td></tr>';}).join('')+'</tbody></table></div>'+
+  '<div class="bar" style="margin-top:8px"><button class="btn" data-act="gpMonth">시기 저장</button>'+(due?'<button class="btn p" data-act="gpRun">지금 올리기</button>':'')+(L?'<button class="btn d" data-act="gpUndo">'+L.year+'년 올리기 되돌리기 ('+L.changes.length+'명)</button><span class="note">'+h(String(L.at).slice(0,10))+' · '+h(L.by)+'</span>':'')+'</div></div>';}
+// --- 학생 이름 정렬·검색 ---
+const KO_COLL=new Intl.Collator('ko');const byName=(a,b)=>KO_COLL.compare(String(a.name||'').trim(),String(b.name||'').trim());
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function nameKey(n){n=String(n||'').toLowerCase().replace(/\s+/g,'');let c='';for(const ch of n){const k=ch.charCodeAt(0)-0xAC00;c+=(k>=0&&k<11172)?CHO[Math.floor(k/588)]:ch;}return n+'|'+c;}
+let STU_Q='';
+function stuSearchBox(ph){setTimeout(stuFilter,0);return '<input type="search" id="stuQ" class="stuQ" value="'+h(STU_Q)+'" placeholder="'+(ph||'이름 검색 (초성도 됨: ㄱㅁㅈ)')+'" autocomplete="off" style="min-width:220px">';}
+function stuFilter(){const box=document.getElementById('stuQ');if(!box)return;STU_Q=box.value;const q=box.value.toLowerCase().replace(/\s+/g,'');let n=0;
+  document.querySelectorAll('[data-nk]').forEach(r=>{const hit=q?r.dataset.nk.includes(q):r.dataset.tab!=='0';r.style.display=hit?'':'none';if(hit)n++;});
+  const c=document.getElementById('stuQn');if(c)c.textContent=q?n+'명':'';const t=document.getElementById('stuTabs');if(t)t.style.opacity=q?'.45':'';}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='stuQ')stuFilter();});
 // --- 휴원·퇴원 예정 (자세히 보기 학생 페이지) · 데이터 S.status_plans, 학생 status 는 바꾸지 않음 ---
 function planPanelFull(s){if(!s||s.status==='WITHDRAWN')return '';const T=todayISO();const pls=(S.status_plans||[]).filter(p=>p.student_id===s.id).sort((a,b)=>String(a.from).localeCompare(String(b.from)));const PL={PAUSE:'휴원 예정',WITHDRAW:'퇴원 예정'};
   const rows=pls.map(p=>'<div class="bar" style="background:var(--warn-soft);padding:6px;border-radius:6px;margin-bottom:6px;flex-wrap:wrap;gap:6px"><span style="white-space:nowrap">'+badge(p.type==='WITHDRAW'?'b-bad':'b-warn',PL[p.type])+' <input type="date" id="pf_'+p.id+'" value="'+h(p.from)+'">'+(p.type==='PAUSE'?' ~ <input type="date" id="pt_'+p.id+'" value="'+h(p.to||'')+'" title="복귀 예정일 (비우면 미정)"> 복귀':'')+(p.note?' <span class="note">'+h(p.note)+'</span>':'')+'</span><span class="sp"></span><span style="white-space:nowrap"><button class="btn s" data-act="planSave" data-id="'+p.id+'">기간 저장</button> <button class="btn s d" data-act="planDel" data-id="'+p.id+'">취소</button></span></div>').join('');
@@ -2924,6 +2957,9 @@ const ACT={
   payNotifyAll(el){const its=S.issues.filter(i=>i.status==='ISSUED').filter(i=>{const s=studentOf(i.student_id);return s&&(!el.dataset.loc||s.location_id===el.dataset.loc)&&(!el.dataset.tch||s.homeroom_teacher_id===el.dataset.tch);});for(const i of its){i.status='NOTIFIED';i.notified_at=todayISO();}persist();toast(its.length+'건 안내함 처리');render();},
   saveStock(){for(const el of document.querySelectorAll('.stk'))setStock(el.dataset.book,el.dataset.t,Math.max(0,num(el.value,0)));persist();toast('재고 저장');render();},
   stockIn(){const b=$('#in_book').value,t=$('#in_t').value,q=Math.max(1,num($('#in_q').value,1));setStock(b,t,stockOf(b,t)+q);persist();toast('입고 +'+q);render();},
+  gpMonth(){const m=num($('#gp_month').value,1);S.meta.grade_promote_month=m;persist();toast('학년 올리기: 매년 '+m+'월 1일');render();},
+  async gpRun(){const due=gradePromoteDue();if(!due)return;if(!await ask('퇴원생을 뺀 모든 학생의 학년을 '+due.times+'칸 올립니다. 되돌리기 버튼으로 취소할 수 있습니다. 진행할까요?'))return;const L=gradePromoteRun(currentUser()?currentUser().name:'원장');if(L)toast(L.changes.length+'명 학년 올림');render();},
+  async gpUndo(){const L=S.meta.grade_promote_log;if(!L)return;if(!await ask(L.year+'년 학년 올리기를 되돌립니다 ('+L.changes.length+'명). 그 뒤 손으로 고친 학년은 건드리지 않습니다. 진행할까요?'))return;const n=gradePromoteUndo();toast(n+'명 되돌림');render();},
   fcToggle(el){const d=document.getElementById('fcd_'+el.dataset.i);if(d)d.hidden=!d.hidden;},
   fcCopy(el){copyText(forecastText({fm:el.dataset.fm,loc:el.dataset.loc,tch:el.dataset.tch}));},
   issueEdit(el){const r=route();nav('books',null,Object.assign({},r.q,{tab:'log',edit:el.dataset.id}));},
@@ -4099,10 +4135,11 @@ ACT.smStatus=function(b){let dir=false;try{dir=isDirector();}catch(e){}if(!dir)r
   persist();toast(s.name+' · '+ST_L[to][0]+' 처리');render();};
 // 학생 목록: 재원 · 휴원 · 퇴원으로 나눠 보기
 function listView(q){const st=ST_L[q.st]?q.st:'ACTIVE';const cnt=k=>S.students.filter(x=>(x.status||'ACTIVE')===k).length;
-  const rows=S.students.filter(x=>(x.status||'ACTIVE')===st).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  const rows=S.students.slice().sort(byName);
   return '<div class="bar"><h1>학생</h1><span class="sp"></span>'+((()=>{try{return canConsult();}catch(e){return false;}})()?'<a class="btn" href="#/first">첫 상담</a>':'')+'<a class="btn p" href="#/students?add=1">+ 학생 추가</a></div>'+
-    '<div class="sm-tabs">'+['ACTIVE','PAUSED','WITHDRAWN'].map(k=>'<a href="#/students'+(k==='ACTIVE'?'':'?st='+k)+'"'+(k===st?' class="on"':'')+'>'+ST_L[k][0]+' <b>'+cnt(k)+'</b></a>').join('')+'<a href="#/students?table=1">표로 보기</a></div>'+
-    (rows.length?'<div class="sm-list">'+rows.map(x=>'<a href="#/student/'+x.id+'"><b>'+esc(x.name)+'</b><span>'+esc(x.grade||'')+'</span><span>'+esc(nameOf(S.teachers,x.homeroom_teacher_id)||'')+'</span><span class="note">'+esc(st==='WITHDRAWN'?(x.withdrawn_at?x.withdrawn_at+' 퇴원':''):st==='PAUSED'?(x.pause_from?x.pause_from+'부터 휴원':''):nameOf(S.locations,x.location_id)||'')+'</span></a>').join('')+'</div>':'<div class="empty">해당하는 학생이 없습니다.</div>');}
+    '<div class="bar" style="margin-bottom:8px">'+stuSearchBox()+' <span class="note" id="stuQn"></span></div>'+
+    '<div class="sm-tabs" id="stuTabs">'+['ACTIVE','PAUSED','WITHDRAWN'].map(k=>'<a href="#/students'+(k==='ACTIVE'?'':'?st='+k)+'"'+(k===st?' class="on"':'')+'>'+ST_L[k][0]+' <b>'+cnt(k)+'</b></a>').join('')+'<a href="#/students?table=1">표로 보기</a></div>'+
+    (rows.length?'<div class="sm-list">'+rows.map(x=>{const xs=x.status||'ACTIVE';return '<a href="#/student/'+x.id+'" data-nk="'+esc(nameKey(x.name))+'" data-tab="'+(xs===st?1:0)+'"'+(xs===st?'':' style="display:none"')+'><b>'+esc(x.name)+'</b>'+(xs!==st?' '+badge(ST_L[xs][1],ST_L[xs][0]):'')+'<span>'+esc(x.grade||'')+'</span><span>'+esc(nameOf(S.teachers,x.homeroom_teacher_id)||'')+'</span><span class="note">'+esc(xs==='WITHDRAWN'?(x.withdrawn_at?x.withdrawn_at+' 퇴원':''):xs==='PAUSED'?(x.pause_from?x.pause_from+'부터 휴원':''):nameOf(S.locations,x.location_id)||'')+'</span></a>';}).join('')+'</div>'+(cnt(st)?'':'<div class="empty">해당하는 학생이 없습니다.</div>'):'<div class="empty">해당하는 학생이 없습니다.</div>');}
 const origStudent=ROUTES.student;
 ROUTES.student=function(id,q){q=q||{};if(!on()||q.edit||q.full||q.all||q.hist||!studentOf(id))return origStudent(id,q);try{return cardView(id,q);}catch(e){console.error(e);return origStudent(id,q);}};
 let CARD_PAGE=0;
