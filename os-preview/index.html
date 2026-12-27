@@ -598,7 +598,7 @@ const DEFAULT_ENTRY_DEADLINE='20:30';
 // 버전 번호를 올리지 않는 보강 — 어느 기기에서 열어도(옛 빌드 포함) 같은 데이터가 그대로 읽히게 한다
 function ensureCore(st){
   if(!st||typeof st!=='object')return st;
-  if(!Array.isArray(st.sessions_void))st.sessions_void=[];if(!Array.isArray(st.points_paid))st.points_paid=[];if(!Array.isArray(st.prospects))st.prospects=[];
+  if(!Array.isArray(st.sessions_void))st.sessions_void=[];if(!Array.isArray(st.points_paid))st.points_paid=[];if(!Array.isArray(st.prospects))st.prospects=[];if(!Array.isArray(st.status_plans))st.status_plans=[];
   for(const l of (st.locations||[]))if(!l.entry_deadline)l.entry_deadline=DEFAULT_ENTRY_DEADLINE;
   st.meta=st.meta||{};ensureHwLineInTemplate(st.meta);
   if(Array.isArray(st.authority_rules)){const have=new Set(st.authority_rules.map(r=>r.code));for(const r of seedAuthority())if(!have.has(r.code))st.authority_rules.push(r);}
@@ -674,7 +674,7 @@ function cloudLogout(){mwAuthSave(null);}
 const DIRTY_KEY='epl_dirty';
 function dirtySet(on){try{if(on)localStorage.setItem(DIRTY_KEY,String(Date.now()));else localStorage.removeItem(DIRTY_KEY);}catch(e){}}
 function dirtyGet(){try{return localStorage.getItem(DIRTY_KEY);}catch(e){return null;}}
-const MERGE_COLLECTIONS=['students','teachers','locations','books','tracks','sessions','alerts','events','approvals','manuals','assessments','chart_notes','monthly_reports','overrides','completion_tests','original_books','issues','stock','authority_rules','sessions_void','points_paid','prospects'];
+const MERGE_COLLECTIONS=['students','teachers','locations','books','tracks','sessions','alerts','events','approvals','manuals','assessments','chart_notes','monthly_reports','overrides','completion_tests','original_books','issues','stock','authority_rules','sessions_void','points_paid','prospects','status_plans'];
 // ===== 이 기기에서 '바꾼 것'만 골라 합치기 (3-way) =====
 // 다른 기기의 변경을 받지 못한 채 저장해도, 이 기기에서 손대지 않은 항목은 서버(다른 기기) 것을 그대로 둔다.
 // → 오래 열어 둔 기기가 저장할 때 다른 기기의 교재 진도·교재 설정을 예전 값으로 되돌리던 문제 해결.
@@ -2418,8 +2418,13 @@ function forecastRows(today,loc,tch){today=today||todayISO();const rows=[];
     r.weeks=r.rem===0?0:r.pace==null?null:r.pace>0?r.rem/r.pace:Infinity;
     r.end=r.weeks==null||!isFinite(r.weeks)?null:addDays(today,Math.ceil(r.weeks*7));
     r.next=nextBookOf(r.b);if(r.next&&r.next.id===r.b.id)r.next=null;
+    // 휴원·퇴원 예정: 퇴원일 이후에 필요하면 뺀다 · 휴원은 그 기간만큼 늦춘다 (복귀일 미정이면 뺀다)
+    const pls=(S.status_plans||[]).filter(p=>p.student_id===r.s.id);const out=pls.find(p=>p.type==='WITHDRAW'),pz=pls.find(p=>p.type==='PAUSE');r.plan=null;
+    if(pz&&(r.end==null||r.end>=pz.from)){r.plan=pz;if(pz.to&&r.end){const st=pz.from>today?pz.from:today;if(pz.to>st)r.end=addDays(r.end,fcDays(st,pz.to));}else if(!pz.to)r.cut=true;}
+    if(out&&(r.end==null||r.end>=out.from)){r.plan=out;r.cut=true;}
     const mi=r.weeks===Infinity?99:r.end?fcMonthIdx(today,r.end):null;
-    if(!r.next)r.bucket=(mi==null||mi<=2)?'end':'later';
+    if(r.cut)r.bucket='plan';
+    else if(!r.next)r.bucket=(mi==null||mi<=2)?'end':'later';
     else if(S.issues.some(i=>i.student_id===r.s.id&&i.book_id===r.next.id&&i.status!=='PLANNED')||activeTracks(r.s.id).some(x=>x.book_id===r.next.id))r.bucket='have';
     else if(mi==null)r.bucket='unknown';
     else r.bucket=mi<=0?'m0':mi===1?'m1':mi===2?'m2':'later';}
@@ -2440,10 +2445,11 @@ function viewForecast(q,loc,tch){const today=todayISO();const fm=FC_TABS.some(x=
   const btns='<div class="bar" style="margin-bottom:8px;flex-wrap:wrap">'+FC_TABS.map(([k,l])=>'<a class="btn s'+(k===fm?' p':'')+'" style="white-space:nowrap" href="'+base+'&fm='+k+'">'+l+(k==='end'?'':' ('+fcMonthName(today,k)+')')+' '+cnt(k)+'</a>').join(' ')+'<span class="sp"></span>'+(gs.length?'<button class="btn" data-act="fcCopy" data-fm="'+fm+'" data-loc="'+loc+'" data-tch="'+tch+'">주문 목록 복사</button>':'')+'</div>';
   const end=fm==='end';
   const tbl=gs.length?'<div class="tw"><table class="t"><thead><tr><th>'+(end?'지금 교재 (다음 교재 없음)':'교재')+'</th><th>'+(end?'학생':'권수')+'</th>'+(end?'':'<th>담당 재고</th><th>부족</th>')+'</tr></thead><tbody>'+gs.map((x,i)=>{
-    const det=x.items.map(r=>'<span class="chip" style="white-space:nowrap"><a href="#/student/'+r.s.id+'"><b>'+h(r.s.name)+'</b></a> '+(r.rem===0?'지금':r.end?fcWeekLabel(r.end):'—')+(r.peer?' <span class="note" title="최근 8주 기록이 부족해 같은 '+(r.peer==='book'?'교재':'영역')+' 학생들의 중간값으로 계산">중간값</span>':'')+(end?'':' <span class="note">'+h(r.b.book_name)+' 남은 '+r.rem+'</span>')+'</span>').join(' ');
+    const det=x.items.map(r=>'<span class="chip" style="white-space:nowrap"><a href="#/student/'+r.s.id+'"><b>'+h(r.s.name)+'</b></a> '+(r.rem===0?'지금':r.end?fcWeekLabel(r.end):'—')+(r.plan?' '+badge('b-warn',(r.plan.type==='WITHDRAW'?'퇴원':'휴원')+' 예정 '+fcWeekLabel(r.plan.from)+(r.plan.to?'~'+fcWeekLabel(r.plan.to):'')):'')+(r.peer?' <span class="note" title="최근 8주 기록이 부족해 같은 '+(r.peer==='book'?'교재':'영역')+' 학생들의 중간값으로 계산">중간값</span>':'')+(end?'':' <span class="note">'+h(r.b.book_name)+' 남은 '+r.rem+'</span>')+'</span>').join(' ');
     return '<tr data-act="fcToggle" data-i="'+i+'" style="cursor:pointer"><td style="white-space:nowrap"><b>'+h(x.b.book_name)+'</b> <span class="note">▾ '+CAT_S[x.b.category]+'</span></td><td style="white-space:nowrap">'+x.qty+(end?'명':'권')+'</td>'+(end?'':'<td style="white-space:nowrap">'+(x.stock>0?badge('b-good',x.stock+'권'):badge('b-muted','없음'))+'</td><td style="white-space:nowrap">'+(x.short>0?badge('b-bad',x.short+'권'):badge('b-good','충분'))+'</td>')+'</tr><tr id="fcd_'+i+'" hidden><td colspan="'+(end?2:4)+'" style="background:var(--surface-2)">'+det+(end?'<div class="note" style="margin-top:6px">다음 교재가 정해지지 않았습니다. 커리큘럼에서 다음 교재를 지정하거나 학생별로 정해 주세요.</div>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">'+(end?'곧 과정이 끝나는 학생이 없습니다.':'이 달에 새로 필요한 교재가 없습니다.')+'</div>';
   const unk=rows.filter(r=>r.bucket==='unknown');const peer=rows.filter(r=>r.peer&&r.bucket!=='have').length;
-  return btns+tbl+'<p class="note">남은 Unit과 최근 8주 진도로 계산한 예상입니다. 재원생만 · 이미 지급한 교재는 뺐습니다 · 줄을 누르면 학생이 보입니다.'+(peer?' 기록이 부족한 '+peer+'건은 같은 교재 학생들의 중간값으로 계산했습니다.':'')+'</p>'+
+  return btns+tbl+'<p class="note">남은 Unit과 최근 8주 진도로 계산한 예상입니다. 재원생만 · 이미 지급한 교재와 휴원·퇴원 예정은 뺐습니다 · 줄을 누르면 학생이 보입니다.'+(peer?' 기록이 부족한 '+peer+'건은 같은 교재 학생들의 중간값으로 계산했습니다.':'')+'</p>'+
+  (()=>{const pl=[...new Map(rows.filter(r=>r.bucket==='plan').map(r=>[r.s.id,r])).values()];return pl.length?'<details class="note"><summary>휴원·퇴원 예정이라 뺀 학생 '+pl.length+'명</summary>'+pl.map(r=>'<a href="#/student/'+r.s.id+'">'+h(r.s.name)+'</a> ('+(r.plan.type==='WITHDRAW'?'퇴원':'휴원')+' '+h(r.plan.from)+(r.plan.to?'~'+h(r.plan.to):'')+')').join(', ')+'</details>':'';})()+
   (unk.length?'<details class="note"><summary>진도 기록이 없어 계산하지 못한 '+unk.length+'건</summary>'+unk.map(r=>h(r.s.name)+'('+h(r.b.book_name)+')').join(', ')+'</details>':'');}
 // --- /주문 예측 ---
 function viewBooks(q){
@@ -4034,12 +4040,23 @@ const withCat=note=>{const c=el('sm_cat')&&el('sm_cat').value;return c&&!/^\s*\[
 function statusCard(s){let dir=false;try{dir=isDirector();}catch(e){}const me=currentUser();
   const evs=S.events.filter(e=>e.student_id===s.id&&(e.type==='PAUSE'||e.type==='WITHDRAW')).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,4);
   const now=ST_L[s.status]||ST_L.ACTIVE;const since=s.status==='PAUSED'?(s.pause_from||''):s.status==='WITHDRAWN'?(s.withdrawn_at||''):'';
+  const pls=plansOf(s.id);
   return step('🚪','휴원 · 퇴원','',
+    pls.map(p=>'<div class="sm-kv" style="background:var(--warn-soft);padding:4px 6px;border-radius:6px"><span>'+badge(p.type==='WITHDRAW'?'b-bad':'b-warn',PLAN_L[p.type])+' <b>'+esc(p.from)+'</b>'+(p.type==='PAUSE'?(p.to?' ~ '+esc(p.to)+' 복귀':' · 복귀일 미정'):'')+(p.note?' <span class="note">'+esc(p.note)+'</span>':'')+(p.from<=todayISO()?' '+badge('b-bad','날짜 지남 · 상태 처리 필요'):'')+'</span><span><button class="btn s d" data-act="planDel" data-id="'+p.id+'">예정 취소</button></span></div>').join('')+
     '<div class="sm-kv"><span>지금 상태</span><span>'+badge(now[1],now[0])+(since?' <span class="note">'+esc(since)+'부터</span>':'')+(s.status==='WITHDRAWN'&&s.withdraw_reason?' <span class="note">'+esc(s.withdraw_reason)+'</span>':'')+'</span></div>'+
     evs.map(e=>'<div class="sm-kv"><span><span class="note">'+esc(e.date)+'</span> '+esc(EVENT_TYPES[e.type])+' · '+esc(e.note)+'</span><span>'+(e.status==='DONE'?badge('b-good','결정됨'):badge('b-warn','원장 결정 대기'))+'</span></div>').join('')+
-    '<div class="row" style="margin-top:12px;border-top:1px solid var(--line-2);padding-top:12px"><label class="f">종류<select id="ev_type"><option value="PAUSE">휴원</option><option value="WITHDRAW">퇴원</option></select></label><label class="f">날짜<input type="date" id="ev_date" value="'+todayISO()+'"></label><label class="f">사유 분류<select id="sm_cat"><option value="">— 선택 —</option>'+OUT_CATS.map(c=>'<option>'+c[0]+'</option>').join('')+'</select></label><label class="f" style="flex:1;min-width:200px">사유 한 줄<input type="text" id="ev_note" style="width:100%" placeholder="예: 1월 한 달 해외 체류, 2월 복귀 예정"></label><input type="hidden" id="ev_teacher" value="'+esc(me?me.id:(s.homeroom_teacher_id||''))+'">'+
-    (dir?'<button class="btn p" data-act="smStatus" data-id="'+s.id+'">바로 처리</button>'+(s.status!=='ACTIVE'?'<button class="btn" data-act="smStatus" data-id="'+s.id+'" data-st="ACTIVE">재원으로 되돌리기</button>':''):'<button class="btn p" data-act="smAsk" data-id="'+s.id+'">원장님께 요청</button>')+'</div>'+
-    '<p class="note" style="margin:8px 0 0">'+(dir?'원장님은 바로 상태가 바뀝니다.':'요청하면 원장님 결정함으로 가고, 승인되면 상태가 바뀝니다.')+'</p>');}
+    '<div class="row" style="margin-top:12px;border-top:1px solid var(--line-2);padding-top:12px"><label class="f">종류<select id="ev_type"><option value="PAUSE">휴원</option><option value="WITHDRAW">퇴원</option></select></label><label class="f">날짜<input type="date" id="ev_date" value="'+todayISO()+'"></label><label class="f">사유 분류<select id="sm_cat"><option value="">— 선택 —</option>'+OUT_CATS.map(c=>'<option>'+c[0]+'</option>').join('')+'</select></label><label class="f" style="flex:1;min-width:200px">사유 한 줄<input type="text" id="ev_note" style="width:100%" placeholder="예: 1월 한 달 해외 체류, 2월 복귀 예정"></label><label class="f">복귀 예정일 (휴원)<input type="date" id="ev_to"></label><input type="hidden" id="ev_teacher" value="'+esc(me?me.id:(s.homeroom_teacher_id||''))+'">'+
+    (dir?'<button class="btn p" data-act="smStatus" data-id="'+s.id+'">바로 처리</button>'+(s.status!=='ACTIVE'?'<button class="btn" data-act="smStatus" data-id="'+s.id+'" data-st="ACTIVE">재원으로 되돌리기</button>':''):'<button class="btn p" data-act="smAsk" data-id="'+s.id+'">원장님께 요청</button>')+(s.status==='ACTIVE'?'<button class="btn" data-act="planAdd" data-id="'+s.id+'">예정으로만 등록</button>':'')+'</div>'+
+    '<p class="note" style="margin:8px 0 0">'+(dir?'원장님은 바로 상태가 바뀝니다.':'요청하면 원장님 결정함으로 가고, 승인되면 상태가 바뀝니다.')+' <b>예정으로만 등록</b>은 지금 상태를 바꾸지 않고, 교재 주문 예측에서만 그 날짜부터 뺍니다.</p>');}
+// 휴원·퇴원 예정 (S.status_plans · 학생 상태는 바꾸지 않음)
+const PLAN_L={PAUSE:'휴원 예정',WITHDRAW:'퇴원 예정'};
+function plansOf(sid){return (S.status_plans||[]).filter(p=>p.student_id===sid).sort((a,b)=>String(a.from).localeCompare(String(b.from)));}
+ACT.planAdd=function(b){const s=studentOf(b.dataset.id);if(!s)return;const type=el('ev_type').value==='WITHDRAW'?'WITHDRAW':'PAUSE';const from=el('ev_date').value;const to=type==='PAUSE'&&el('ev_to')?el('ev_to').value:'';const note=(el('ev_note').value||'').trim();
+  if(!from){toast('예정 날짜를 넣어 주세요.');return;}if(to&&to<=from){toast('복귀 예정일은 휴원 날짜보다 뒤여야 합니다.');return;}
+  if(!Array.isArray(S.status_plans))S.status_plans=[];S.status_plans=S.status_plans.filter(p=>!(p.student_id===s.id&&p.type===type));
+  const me=currentUser();S.status_plans.push({id:uid('pl'),student_id:s.id,type,from,to:to||null,note:type==='WITHDRAW'?withCat(note):note,created_at:todayISO(),created_by:me?me.id:null});
+  persist();toast(s.name+' · '+PLAN_L[type]+' '+from+' 등록 (상태는 그대로)');render();};
+ACT.planDel=function(b){const p=(S.status_plans||[]).find(x=>x.id===b.dataset.id);if(!p)return;S.status_plans=S.status_plans.filter(x=>x.id!==p.id);persist();toast('예정 취소됨');render();};
 // 사건 기록: 실수로 누른 결석·문의 등을 여기서 바로 지울 수 있다.
 function eventCard(s){const evs=S.events.filter(e=>e.student_id===s.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8);
   return step('📌','사건 기록','결석 · 문의 · 불만 · 휴원 · 퇴원',(evs.length?evs.map(e=>'<div class="sm-kv"><span><span class="note">'+esc(e.date)+'</span> '+esc(EVENT_TYPES[e.type]||e.type)+(e.note?' · '+esc(e.note):'')+(e.makeup_date?' <span class="note">보강 '+esc(e.makeup_date)+'</span>':'')+'</span><span>'+(e.status==='DONE'?badge('b-good','완료'):'<a href="#/alerts">'+badge('b-warn','처리 중')+'</a>')+' <button class="btn s d" data-act="delEvent" data-id="'+e.id+'">'+(e.type==='ABSENCE'?'결석 취소':'삭제')+'</button></span></div>').join(''):'<p class="note">기록 없음.</p>'));}
