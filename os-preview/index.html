@@ -642,8 +642,24 @@ const CLOUD_KEY='epl_cloud';           // 옛 BYO 설정 키 — 이제 읽지 �
 const MW_AUTH_KEY='epl_mw_auth';
 const SNAP_META_KEY='epl_snap_meta';
 const LAST_LOGIN_KEY='epl_last_login';
-function mwAuth(){try{return JSON.parse(localStorage.getItem(MW_AUTH_KEY)||'null');}catch(e){return null;}}
-function mwAuthSave(a){try{if(a)localStorage.setItem(MW_AUTH_KEY,JSON.stringify(a));else localStorage.removeItem(MW_AUTH_KEY);}catch(e){}}
+// 로그인 토큰은 sessionStorage 에만 둔다 — 브라우저를 닫으면 로그아웃된다(공용 기기에서 남의 계정으로 자동 입장 방지).
+// 같은 브라우저의 다른 탭끼리는 BroadcastChannel 로 로그인을 나눠 쓴다. 예전 방식(localStorage)에 남은 토큰은 처음 열 때 지운다.
+function mwAuth(){try{return JSON.parse(sessionStorage.getItem(MW_AUTH_KEY)||'null');}catch(e){return null;}}
+function mwAuthSave(a){try{if(a)sessionStorage.setItem(MW_AUTH_KEY,JSON.stringify(a));else sessionStorage.removeItem(MW_AUTH_KEY);localStorage.removeItem(MW_AUTH_KEY);}catch(e){}try{if(AUTH_BC)AUTH_BC.postMessage(a?{a:a}:{out:1});}catch(e){}}
+let AUTH_BC=null;
+(function(){
+  try{localStorage.removeItem(MW_AUTH_KEY);}catch(e){}
+  try{if(!sessionStorage.getItem(MW_AUTH_KEY)){localStorage.removeItem('epl_user');localStorage.removeItem('epl_role');}}catch(e){}
+  try{
+    AUTH_BC=new BroadcastChannel('epl_os_auth');
+    AUTH_BC.onmessage=function(ev){const d=ev.data||{};
+      if(d.q){const a=mwAuth();if(a)AUTH_BC.postMessage({a:a,re:1});return;}
+      if(d.out){if(mwAuth()){try{sessionStorage.removeItem(MW_AUTH_KEY);}catch(e){}location.reload();}return;}
+      if(d.a){const had=mwAuth();try{sessionStorage.setItem(MW_AUTH_KEY,JSON.stringify(d.a));}catch(e){}if(!had)location.reload();}
+    };
+    if(!mwAuth())AUTH_BC.postMessage({q:1});
+  }catch(e){AUTH_BC=null;}
+})();
 function lastLogin(){try{return JSON.parse(localStorage.getItem(LAST_LOGIN_KEY)||'null')||{};}catch(e){return {};}}
 function lastLoginSave(v){try{localStorage.setItem(LAST_LOGIN_KEY,JSON.stringify(v||{}));}catch(e){}}
 function cloudCfg(){const a=mwAuth();return {url:PRODUCT.hubUrl,key:PRODUCT.hubKey,token:a&&a.access_token,refresh:a&&a.refresh_token,exp:a&&a.expires_at,ac:a&&a.ac,uid:a&&a.uid,email:a?((a.login||'')+'.'+(a.ac||'')+'@'+PRODUCT.domain):''};}
@@ -4406,7 +4422,7 @@ const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==nul
 const jset=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 const ACTS=[['attend','출석','세션을 저장하면'],['homework','숙제 성실 완료','숙제가 모두 ○ 다 함이면'],['vocab','단어 테스트 통과','단어 시험이 통과 점수 이상이면'],['good','태도 Good','태도가 별 5개면'],['book','원서 읽기','원서 제목을 적으면 (같은 책은 한 번만)']];
 const cfg=()=>{const m=(S&&S.meta&&S.meta.mw)||{};return{on:m.on!==false,acts:Object.assign({attend:true,homework:true,vocab:true,good:true,book:true},m.acts||{})};};
-const auth=()=>jget(AK,null);
+const auth=()=>mwAuth();
 // ----- 숙제 → 몬스터월드 미션 (세션 알림장의 숙제 항목) -----
 const HK='epl_mw_hw';
 const MW_HW_SQL=`-- =====================================================================
@@ -4602,10 +4618,10 @@ async function login(ac,id,pw){ac=String(ac||'').trim().toLowerCase();id=String(
   const a={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(Number(j.expires_in)||3600)*1000,uid:j.user&&j.user.id,ac,login:id};
   const me=await call('/rest/v1/mw_profiles?select=id,role,active,display_name,is_admin,academy_id&id=eq.'+encodeURIComponent(a.uid),{method:'GET'},a.access_token);
   if(!me||!me[0]||me[0].role!=='teacher'||!me[0].active)throw new Error('몬스터월드 선생님 계정이 아닙니다.');
-  a.name=me[0].display_name||id;a.is_admin=!!me[0].is_admin;a.academy_id=me[0].academy_id||null;jset(AK,a);return a;}
+  a.name=me[0].display_name||id;a.is_admin=!!me[0].is_admin;a.academy_id=me[0].academy_id||null;mwAuthSave(a);return a;}
 async function token(){let a=auth();if(!a)throw new Error('연결 안 됨');
-  if(Date.now()>a.expires_at-60000){let j;try{j=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:a.refresh_token})});}catch(e){if(e.status===400||e.status===401){jset(AK,null);throw new Error('연결이 끊겼습니다. 다시 로그인해 주세요.');}throw e;}
-    a=Object.assign(a,{access_token:j.access_token,refresh_token:j.refresh_token||a.refresh_token,expires_at:Date.now()+(Number(j.expires_in)||3600)*1000});jset(AK,a);}
+  if(Date.now()>a.expires_at-60000){let j;try{j=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:a.refresh_token})});}catch(e){if(e.status===400||e.status===401){mwAuthSave(null);throw new Error('연결이 끊겼습니다. 다시 로그인해 주세요.');}throw e;}
+    a=Object.assign(a,{access_token:j.access_token,refresh_token:j.refresh_token||a.refresh_token,expires_at:Date.now()+(Number(j.expires_in)||3600)*1000});mwAuthSave(a);}
   return a.access_token;}
 const rpc=async(fn,args)=>call('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args)},await token());
 async function loadRoster(){const list=await call('/rest/v1/mw_profiles?select=id,display_name,login_id,active,active_monster&role=eq.student',{method:'GET'},await token());
@@ -4673,7 +4689,7 @@ function mwView(){let dir=false;try{dir=isDirector();}catch(e){}const a=auth();c
 ROUTES.mw=mwView;
 for(const arr of [NAV_TEACHER,NAV_DIRECTOR])if(!arr.some(x=>x[0]==='mw'))arr.push(['mw','몬스터월드 연동','more']);
 ACT.mwLogin=async function(){const b=document.querySelector('[data-act="mwLogin"]');try{if(b)b.disabled=true;await login(el('mw_ac').value,el('mw_id').value,el('mw_pw').value);try{await loadRoster();}catch(e){}toast('몬스터월드에 연결했습니다');render();flush();}catch(e){toast(e.message);if(b)b.disabled=false;}};
-ACT.mwLogout=function(){try{if(window.__eplHub)window.__eplHub.logout();else jset(AK,null);}catch(e){}toast('로그아웃');render();};
+ACT.mwLogout=function(){try{if(window.__eplHub)window.__eplHub.logout();else mwAuthSave(null);}catch(e){}toast('로그아웃');render();};
 ACT.mwRoster=async function(){try{await loadRoster();toast('명단을 불러왔습니다');render();}catch(e){toast(e.message);}};
 ACT.mwFlush=async function(){if(!auth()){toast('먼저 연결해 주세요');return;}await flush();render();};
 ACT.mwBackfill=async function(){if(!auth()){toast('먼저 연결해 주세요');return;}const me=currentUser();const from=new Date(Date.now()-7*86400000).toISOString().slice(0,10);let n=0;
