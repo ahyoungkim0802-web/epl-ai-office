@@ -121,6 +121,18 @@ details.more>*:not(summary){margin-top:6px}
 .tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
 .tabs a{font-size:14px;padding:6px 12px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);color:var(--ink);text-decoration:none}
 .tabs a.on{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
+.glsum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+@media (max-width:980px){.glsum{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.glsum{grid-template-columns:1fr}}
+.glbox{border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r-sm);padding:10px 12px;min-width:0}
+.glh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.glrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;font-size:13px;color:var(--ink);text-decoration:none;padding:3px 5px;margin:0 -5px;border-radius:6px}
+.glrow:hover,.glrow.on{background:var(--brass-soft)}.glrow.on span{font-weight:600}
+.glrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glrow em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.glrow i{grid-column:1/3;height:4px;border-radius:2px;background:var(--line-2);display:block;overflow:hidden}
+.glrow i b{display:block;height:100%;background:var(--brass);border-radius:2px}
+.glnow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--brass);border-radius:var(--r-sm);padding:8px 10px;margin-bottom:6px}
 .chain{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}
 .chain .bk{border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r-sm);padding:6px 10px;font-size:13px}
 .chain .bk.off{opacity:.5}
@@ -2542,11 +2554,36 @@ function orderBooksBox(){const bs=S.books.filter(b=>b.active!==false).sort((a,c)
   CATS.map(cat=>{const xs=bs.filter(b=>b.category===cat);return xs.length?'<div style="margin:6px 0"><b class="note">'+CAT_S[cat]+'</b><div class="row" style="gap:4px 12px;flex-wrap:wrap">'+xs.map(b=>'<label style="white-space:nowrap;font-size:13px"><input type="checkbox" class="obk" data-id="'+b.id+'"'+(isOrderBook(b)?' checked':'')+'> '+h(b.book_name)+'</label>').join('')+'</div></div>':'';}).join('')+
   '<button class="btn p" data-act="orderBooksSave">주문 교재 저장</button></details>';}
 // --- /주문 예측 ---
+// --- 한눈에 보기: 재원생별 지금 쓰는 교재 (읽기 전용 · 데이터 변경 없음) ---
+const GL_CATS=['VOCAB','GRAMMAR','WRITING','READING_HW'];const GL_KO={VOCAB:'단어',GRAMMAR:'문법',WRITING:'라이팅',READING_HW:'리딩'};
+const GL_NUM=new Intl.Collator('ko',{numeric:true});
+const glSeriesName=b=>{const n=String(b&&b.book_name||'').trim();return n.replace(/[\s_-]*\d+(?:[\s_-]*\d+)*[a-z]?$/i,'').trim()||n;};
+function glPos(t,b){const us=unitsOf(b);if(!us.length)return '';const id=t.next_unit_id||t.current_unit_id;const i=us.findIndex(u=>u.id===id);return i<0?'':(i+1)+'/'+us.length;}
+function glanceRows(loc,tch){return S.students.filter(s=>s.status==='ACTIVE'&&(!loc||s.location_id===loc)&&(!tch||s.homeroom_teacher_id===tch)).sort(byName).map(s=>{const by={};for(const t of activeTracks(s.id)){const b=bookOf(t);if(!b||!GL_CATS.includes(b.category))continue;(by[b.category]=by[b.category]||[]).push({t,b});}return {s,by};});}
+function viewGlance(q,loc,tch){
+  const base={tab:'glance'};if(loc)base.loc=loc;if(tch)base.tch=tch;
+  const link=o=>'#/books?'+qstr(Object.assign({},base,o));
+  const gc=GL_CATS.includes(q.gc)?q.gc:'';const gk=gc?String(q.gk||''):'';const gb=gc&&gk?String(q.gb||''):'';
+  const rows=glanceRows(loc,tch);
+  const sum=GL_CATS.map(cat=>{const m=new Map();let none=0;for(const r of rows){const xs=r.by[cat];if(!xs){none++;continue;}for(const k of new Set(xs.map(x=>fcSeries(x.b)))){const e=m.get(k)||{k,name:glSeriesName(xs.find(x=>fcSeries(x.b)===k).b),n:0};e.n++;m.set(k,e);}}
+    return {cat,none,list:[...m.values()].sort((a,b)=>b.n-a.n||KO_COLL.compare(a.name,b.name))};});
+  const boxes='<div class="glsum">'+sum.map(x=>{const mx=Math.max(1,...x.list.map(e=>e.n));return '<div class="glbox"><div class="glh"><b>'+GL_KO[x.cat]+'</b><span class="note">교재 없음 '+x.none+'명</span></div>'+(x.list.length?x.list.map(e=>{const on=gc===x.cat&&gk===e.k;return '<a class="glrow'+(on?' on':'')+'" href="'+(on?link({}):link({gc:x.cat,gk:e.k}))+'"><span>'+h(e.name)+'</span><em>'+e.n+'명</em><i><b style="width:'+Math.round(e.n/mx*100)+'%"></b></i></a>';}).join(''):'<div class="note">등록된 교재가 없습니다.</div>')+'</div>';}).join('')+'</div>';
+  let chips='',shown=rows;
+  if(gc&&gk){const inS=rows.filter(r=>(r.by[gc]||[]).some(x=>fcSeries(x.b)===gk));const m=new Map();for(const r of inS)for(const x of r.by[gc])if(fcSeries(x.b)===gk){const e=m.get(x.b.id)||{b:x.b,n:0};e.n++;m.set(x.b.id,e);}
+    const bl=[...m.values()].sort((a,b)=>GL_NUM.compare(a.b.book_name,b.b.book_name));const nm=inS.length&&bl.length?glSeriesName(bl[0].b):gk;
+    shown=gb?inS.filter(r=>r.by[gc].some(x=>x.b.id===gb)):inS;
+    chips='<div class="glnow"><b>'+GL_KO[gc]+' · '+h(nm)+'</b><a class="btn s'+(gb?'':' p')+'" href="'+link({gc,gk})+'">전체 '+inS.length+'</a>'+(bl.length>1?bl.map(e=>'<a class="btn s'+(gb===e.b.id?' p':'')+'" style="white-space:nowrap" href="'+link(gb===e.b.id?{gc,gk}:{gc,gk,gb:e.b.id})+'">'+h(e.b.book_name)+' '+e.n+'</a>').join(''):'')+'<span class="sp"></span><a class="link note" href="'+link({})+'">필터 해제</a></div>';}
+  const cell=(r,cat)=>{const xs=r.by[cat];if(!xs)return '<td class="note">—</td>';return '<td>'+xs.map(x=>{const p=glPos(x.t,x.b);const hit=gc===cat&&fcSeries(x.b)===gk&&(!gb||x.b.id===gb);return '<div style="white-space:nowrap">'+(hit?'<b>'+h(x.b.book_name)+'</b>':h(x.b.book_name))+(p?' <span class="note" title="전체 Unit 중 지금 할 Unit">'+p+'</span>':'')+'</div>';}).join('')+'</td>';};
+  const table=shown.length?'<div class="tw"><table class="t" style="font-size:13px"><thead><tr><th>담임</th><th>학생</th>'+GL_CATS.map(c=>'<th>'+GL_KO[c]+'</th>').join('')+'</tr></thead><tbody>'+shown.map(r=>'<tr data-nk="'+h(nameKey(r.s.name))+'"><td class="note" style="white-space:nowrap">'+h(nameOf(S.teachers,r.s.homeroom_teacher_id))+'</td><td style="white-space:nowrap"><a href="#/student/'+r.s.id+'"><b>'+h(r.s.name)+'</b></a></td>'+GL_CATS.map(c=>cell(r,c)).join('')+'</tr>').join('')+'</tbody></table></div>':'<div class="empty">맞는 학생이 없습니다.</div>';
+  return '<p class="note" style="margin:0 0 10px">재원생이 지금 쓰는 교재입니다. 교재 이름을 누르면 그 교재를 하는 학생만 보입니다.</p>'+boxes+chips+
+    '<div class="bar" style="margin:10px 0 8px;flex-wrap:wrap">'+stuSearchBox()+'<span class="note" id="stuQn"></span><span class="sp"></span><span class="note">'+shown.length+'명</span></div>'+table+
+    '<p class="note">학생 이름을 누르면 학생 화면이 열립니다. 휴원·퇴원은 거기서 처리하고, 처리하면 이 표에서 바로 빠집니다. 교재 옆 숫자 3/12 = Unit 12개 중 3번째를 할 차례.</p>';}
+// --- /한눈에 보기 ---
 function viewBooks(q){
   const tab=q.tab||'need';const loc=q.loc||'';const me=currentUser();const tch=q.tch||'';
   const teachers=S.teachers.filter(t=>t.role!=='DIRECTOR');const holders=[...teachers,{id:'',name:'공용'}];
   const books=S.books.filter(b=>b.active).sort((a,c)=>CATS.indexOf(a.category)-CATS.indexOf(c.category)||a.book_name.localeCompare(c.book_name,'ko'));
-  const tabs='<div class="tabs" style="margin:0">'+[['need','지급 대기'],['pay','결제 안내 (실장)'],['stock','재고'],['log','지급 기록 (월별)'],['forecast','주문 예측']].map(([k,l])=>'<a href="#/books?tab='+k+(loc?'&loc='+loc:'')+(tch?'&tch='+tch:'')+'" class="'+(tab===k?'on':'')+'">'+l+(k==='need'?' '+issueNeeds(loc).length:k==='pay'?' '+S.issues.filter(i=>i.status==='ISSUED'||i.status==='NOTIFIED').length:'')+'</a>').join('')+'</div>';
+  const tabs='<div class="tabs" style="margin:0">'+[['glance','한눈에 보기'],['need','지급 대기'],['pay','결제 안내 (실장)'],['stock','재고'],['log','지급 기록 (월별)'],['forecast','주문 예측']].map(([k,l])=>'<a href="#/books?tab='+k+(loc?'&loc='+loc:'')+(tch?'&tch='+tch:'')+'" class="'+(tab===k?'on':'')+'">'+l+(k==='need'?' '+issueNeeds(loc).length:k==='pay'?' '+S.issues.filter(i=>i.status==='ISSUED'||i.status==='NOTIFIED').length:'')+'</a>').join('')+'</div>';
   let body='';
   if(tab==='need'){const needs=issueNeeds(loc).filter(x=>!tch||x.s.homeroom_teacher_id===tch);
     body=needs.length?'<div class="tw"><table class="t"><thead><tr><th>담임</th><th>학생</th><th>교재</th><th>시작</th><th>담당 재고</th><th>수량 · 가격 · 지급일</th><th></th></tr></thead><tbody>'+needs.map(x=>{const hid=x.s.homeroom_teacher_id||'';const st=stockOf(x.b.id,hid),sh=stockOf(x.b.id,'');const k=x.s.id+'_'+x.b.id;return '<tr'+(x.planned?' style="background:var(--warn-soft,rgba(200,140,40,.08))"':'')+'><td>'+h(nameOf(S.teachers,x.s.homeroom_teacher_id))+'</td><td><a href="#/student/'+x.s.id+'"><b>'+h(x.s.name)+'</b></a>'+(x.planned?'<div class="note">안내 예정 '+h(x.planned.date)+'</div>':'')+'</td><td>'+h(x.b.book_name)+'<div class="note">'+CAT_S[x.b.category]+(x.b.price!=null?' · '+won(x.b.price):'')+'</div></td><td class="note">'+h(x.t.started_at||'')+'</td><td>'+(st>0?badge('b-good',st+'권'):sh>0?badge('b-muted','공용 '+sh+'권'):badge('b-bad','없음'))+'</td><td style="white-space:nowrap"><input type="number" id="iq_'+k+'" value="'+(x.planned?x.planned.qty:1)+'" min="1" style="width:52px"> <input type="number" id="ip_'+k+'" value="'+h(x.planned&&x.planned.price!=null?x.planned.price:(x.b.price!=null?x.b.price:''))+'" placeholder="가격" step="500" style="width:80px"> <input type="date" id="id_'+k+'" value="'+todayISO()+'"></td><td style="white-space:nowrap">'+(x.planned?'':'<button class="btn s" data-act="issue" data-sid="'+x.s.id+'" data-book="'+x.b.id+'" data-st="PLANNED">안내 예정</button> ')+'<button class="btn s p" data-act="issue" data-sid="'+x.s.id+'" data-book="'+x.b.id+'" data-st="ISSUED">지급</button></td></tr>';}).join('')+'</tbody></table></div><div class="bar" style="margin-top:10px"><button class="btn" data-act="issueAllExisting" data-loc="'+loc+'" data-tch="'+tch+'">이 목록 전부 "이미 받음"으로 정리 ('+needs.length+'건)</button><span class="note">처음 시작할 때 한 번 — 예전에 이미 준 교재를 재고 차감 없이 지급 완료로 표시합니다.</span></div><p class="note">학원에서 주문하는 교재만 올라옵니다 (주문 예측 탭 아래 \'학원 주문 교재 설정\'에서 고칠 수 있음). 학생에게 교재가 설정되면 자동으로 여기에 올라오고, 지급을 누르면 담당 선생님 재고에서 빠지고 <b>결제 안내</b> 탭(실장)으로 넘어갑니다. 가격은 교재 편집(커리큘럼)에서 기본값을 넣어 두면 자동으로 채워집니다.</p>':'<div class="empty">지급할 교재가 없습니다. 모든 재원생이 교재를 받았습니다.</div>';}
@@ -2556,6 +2593,7 @@ function viewBooks(q){
     (its.length?'<div class="tw"><table class="t"><thead><tr><th>상태</th><th>학생</th><th>교재</th><th>지급일 · 담당</th><th>금액</th><th></th></tr></thead><tbody>'+its.map(x=>'<tr style="background:'+ISSUE_BG[x.i.status]+'"><td>'+badge(x.i.status==='NOTIFIED'?'b-brass':'b-muted',x.i.status==='NOTIFIED'?'안내함':'안내 대기')+'</td><td><a href="#/student/'+x.s.id+'"><b>'+h(x.s.name)+'</b></a><div class="note">'+h(nameOf(S.locations,x.s.location_id))+'</div></td><td>'+h(x.b?x.b.book_name:'?')+(x.i.qty>1?' ×'+x.i.qty:'')+'</td><td class="note">'+h(x.i.date)+' · '+h(nameOf(S.teachers,x.i.teacher_id))+'</td><td style="white-space:nowrap"><input type="number" id="pp_'+x.i.id+'" value="'+h(x.i.price!=null?x.i.price:'')+'" step="500" placeholder="가격" style="width:84px"></td><td style="white-space:nowrap"><button class="btn s" data-act="payCopy" data-id="'+x.i.id+'">문구 복사</button> '+(x.i.status==='ISSUED'?'<button class="btn s b" data-act="paySet" data-id="'+x.i.id+'" data-st="NOTIFIED">안내함</button> ':'')+'<button class="btn s p" data-act="paySet" data-id="'+x.i.id+'" data-st="PAID">입금 확인</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">결제 안내할 건이 없습니다.</div>')+
     '<p class="note">흐름: 담당 선생님이 <b>지급</b> → 실장이 <b>문구 복사 → 학부모 전송 → 안내함</b> → 입금 확인되면 <b>입금 확인</b>(보라색). 안내 문구와 계좌는 설정 → 알림장 템플릿 아래에서 바꿉니다.</p>';}
   else if(tab==='forecast'){body=viewForecast(q,loc,tch);}
+  else if(tab==='glance'){body=viewGlance(q,loc,tch);}
   else if(tab==='stock'){const low=[];
     body='<div class="tw"><table class="t"><thead><tr><th>교재</th>'+holders.map(t=>'<th>'+h(t.name)+'</th>').join('')+'<th>합계</th><th>대기</th></tr></thead><tbody>'+books.map(b=>{const need=issueNeeds(loc).filter(x=>x.b.id===b.id).length;const tot=holders.reduce((n,t)=>n+stockOf(b.id,t.id),0);if(need>tot)low.push(b.book_name);return '<tr'+(need>tot?' style="background:var(--bad-soft)"':'')+'><td><b>'+h(b.book_name)+'</b><div class="note">'+CAT_S[b.category]+(b.price!=null?' · '+won(b.price):'')+'</div></td>'+holders.map(t=>'<td><input type="number" class="stk" data-book="'+b.id+'" data-t="'+t.id+'" value="'+stockOf(b.id,t.id)+'" min="0" style="width:56px"></td>').join('')+'<td><b>'+tot+'</b></td><td>'+(need?badge(need>tot?'b-bad':'b-brass',need+'명'):'')+'</td></tr>';}).join('')+'</tbody></table></div>'+
     '<div class="bar" style="margin-top:10px"><button class="btn p" data-act="saveStock">재고 저장</button><span class="note">숫자를 고치고 저장 — 입고·반납·실사 모두 여기서. 빨간 줄 = 대기 인원보다 재고가 적음'+(low.length?': '+low.map(h).join(', '):'')+'</span></div>'+
